@@ -68,7 +68,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       {/* gaveta — telemóvel */}
       <div className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <div className="absolute inset-0 bg-ink/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
-        <aside className={`absolute left-0 top-0 h-full w-[260px] max-w-[85vw] bg-panel border-r border-line px-5 pb-6 flex flex-col overflow-y-auto transition-transform duration-[400ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <aside className={`absolute z-10 left-0 top-0 h-full w-[260px] max-w-[85vw] bg-panel border-r border-line px-5 pb-6 flex flex-col overflow-y-auto transition-transform duration-[400ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
           {Nav}
         </aside>
       </div>
