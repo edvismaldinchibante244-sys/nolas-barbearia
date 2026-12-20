@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { track } from '@vercel/analytics';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '../../../lib/api';
@@ -17,120 +18,291 @@ export default function Marcar() {
   const [barbers, setBarbers] = useState<any[]>([]);
   const [serviceId, setServiceId] = useState('');
   const [barberId, setBarberId] = useState('');
-  const [time, setTime] = useState('15:00');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [time, setTime] = useState('');
+  const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [msg, setMsg] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    Promise.all([api.get('/services'), api.get('/barbers')]).then(([s, b]) => {
-      setServices(s.data); setBarbers(b.data);
-      setServiceId(s.data[0]?.id || ''); setBarberId(b.data[0]?.id || '');
-    }).catch(() => setMsg('Não foi possível carregar os serviços agora. Tente novamente ou fale connosco.'));
-  }, []);
+    const controller = new AbortController();
+    let isCurrent = true;
+
+    setCatalogLoading(true);
+    setCatalogError('');
+
+    Promise.all([
+      api.get('/services', { signal: controller.signal, timeout: 10000 }),
+      api.get('/barbers', { signal: controller.signal, timeout: 10000 }),
+    ]).then(([servicesResponse, barbersResponse]) => {
+      if (!isCurrent) return;
+      const loadedServices = servicesResponse.data as Service[];
+      const loadedBarbers = barbersResponse.data as any[];
+      setServices(loadedServices);
+      setBarbers(loadedBarbers);
+      setServiceId((current) => loadedServices.some((item) => item.id === current) ? current : '');
+      setBarberId((current) => loadedBarbers.some((item) => item.id === current) ? current : '');
+    }).catch(() => {
+      if (isCurrent) setCatalogError('Não foi possível carregar o catálogo. Verifique a ligação e tente novamente.');
+    }).finally(() => {
+      if (isCurrent) setCatalogLoading(false);
+    });
+
+    return () => {
+      isCurrent = false;
+      controller.abort();
+    };
+  }, [catalogRetry]);
 
   const service = services.find((s) => s.id === serviceId);
   const barber = barbers.find((b) => b.id === barberId);
+  const formattedDate = date
+    ? new Date(`${date}T12:00:00`).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (letter) => letter.toLocaleUpperCase('pt-PT'))
+    : 'Escolha uma data';
+
+  function selectService(item: Service) {
+    setServiceId(item.id);
+    track('Booking Service Selected', { service_name: item.name });
+  }
+
+  function selectBarber(item: any) {
+    setBarberId(item.id);
+    track('Booking Barber Selected');
+  }
+
+  function selectTimeSlot(slot: string) {
+    setTime(slot);
+    track('Booking Time Slot Selected');
+  }
+
+  function continueToNextStep() {
+    track('Booking Step Completed', { step: steps[step].toLowerCase().replace(/\s+/g, '_') });
+    setStep((current) => current + 1);
+  }
 
   async function confirm() {
     setMsg(''); setSaving(true);
     try {
       await api.post('/bookings', { serviceId, barberId, date: new Date(date).toISOString(), time, notes });
+      track('Booking Confirmed');
       router.push('/cliente/historico');
-    } catch (e: any) { setMsg(e?.response?.data?.message || 'Faça login primeiro.'); }
+    } catch (e: any) {
+      track('Booking Submission Failed');
+      setMsg(e?.response?.data?.message || 'Faça login primeiro.');
+    }
     finally { setSaving(false); }
   }
 
   const canNext = [!!serviceId, !!barberId, !!time && !!date, true][step];
   const Chip = ({ label, active, onClick }: any) => (
-    <button onClick={onClick} className={`rounded-xl px-4 py-2.5 border text-sm transition ${active ? 'bg-gold-grad text-ink border-transparent font-semibold' : 'bg-card text-cream/80 border-line hover:border-gold/40'}`}>{label}</button>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-12 rounded-xl border px-4 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-background ${active ? 'border-gold bg-gold-grad text-ink shadow-gold' : 'border-line bg-card text-cream/75 hover:border-gold/40 hover:text-cream'}`}
+    >
+      {label}
+    </button>
   );
 
   return (
-    <main className="min-h-screen max-w-3xl mx-auto px-6 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow mb-2">Royal Cut · Beira</p>
-          <h1 className="font-display text-3xl sm:text-4xl">O seu próximo corte começa aqui</h1>
-          <p className="text-cream/55 text-sm mt-2">Escolha o serviço, o barbeiro e o horário que melhor lhe convém.</p>
+    <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
+      <header className="flex flex-col gap-6 border-b border-line/80 pb-7 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl">
+          <p className="eyebrow mb-3">Royal Cut · Beira</p>
+          <h1 className="font-display text-balance text-3xl leading-tight sm:text-4xl">A sua próxima visita, ao seu ritmo.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-cream/55 sm:text-base">Escolha o serviço, o profissional e um horário. A confirmação fica a um passo.</p>
         </div>
-        <Link href="/cliente" className="text-sm text-gold hover:text-goldHi">← Voltar ao painel</Link>
-      </div>
+        <Link href="/cliente" className="inline-flex min-h-11 items-center self-start text-sm text-gold transition hover:text-goldHi sm:self-auto">
+          ← Voltar ao painel
+        </Link>
+      </header>
 
-      {/* passos */}
-      <div className="flex items-center gap-1 mt-8">
-        {steps.map((t, i) => (
-          <div key={t} className="flex items-center gap-1 flex-1 last:flex-none">
-            <div className="flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-full grid place-items-center text-xs font-semibold transition ${i < step ? 'bg-gold/20 text-gold border border-gold/40' : i === step ? 'bg-gold-grad text-ink' : 'border border-line text-cream/40'}`}>
-                {i < step ? '✓' : i + 1}
-              </div>
-              <span className={`text-xs hidden sm:block ${i === step ? 'text-cream' : 'text-cream/40'}`}>{t}</span>
+      <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-8">
+        <div className="min-w-0">
+          <nav aria-label="Etapas da marcação" className="mb-5 rounded-2xl border border-line bg-card/70 p-4 sm:p-5">
+            <ol className="flex items-center">
+              {steps.map((label, index) => (
+                <li key={label} className="flex min-w-0 flex-1 items-center last:flex-none">
+                  <div className="flex min-w-0 items-center gap-2" aria-current={index === step ? 'step' : undefined}>
+                    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-semibold transition ${index < step ? 'border border-gold/40 bg-gold/15 text-gold' : index === step ? 'bg-gold-grad text-ink' : 'border border-line text-cream/40'}`}>
+                      {index < step ? '✓' : index + 1}
+                    </span>
+                    <span className={`hidden truncate text-xs sm:block ${index === step ? 'font-medium text-cream' : index < step ? 'text-gold/80' : 'text-cream/40'}`}>{label}</span>
+                  </div>
+                  {index < steps.length - 1 && <span aria-hidden="true" className={`mx-2 h-px min-w-2 flex-1 sm:mx-4 ${index < step ? 'bg-gold/50' : 'bg-line'}`} />}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-xs text-cream/45 sm:hidden">Etapa {step + 1} de {steps.length} · {steps[step]}</p>
+          </nav>
+
+          {msg && (
+            <div role="alert" className="mb-5 rounded-xl border border-bad/20 bg-bad/10 p-4 text-sm text-bad">
+              <p>{msg}</p>
+              <Link href="/#contactos" className="mt-2 inline-flex underline underline-offset-4 hover:text-cream">Falar com a equipa</Link>
             </div>
-            {i < 3 && <div className={`h-px flex-1 ${i < step ? 'bg-gold/40' : 'bg-line'}`} />}
-          </div>
-        ))}
-      </div>
+          )}
 
-      {msg && <div role="alert" className="bg-bad/10 text-bad text-sm rounded-xl p-4 mt-6 border border-bad/20"><p>{msg}</p><Link href="/#contactos" className="inline-flex mt-2 underline underline-offset-4 hover:text-cream">Falar com a equipa</Link></div>}
-
-      <section className="surface p-6 mt-6 min-h-[280px]">
-        {step === 0 && (<>
-          <h3 className="flex items-center gap-2 text-gold font-medium mb-4"><Scissors size={18} /> Escolha o Serviço</h3>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {services.map((s) => (
-              <button type="button" key={s.id} aria-pressed={serviceId === s.id} onClick={() => setServiceId(s.id)} className={`text-left rounded-xl border p-4 flex items-center gap-3 transition ${serviceId === s.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}>
-                <div className="w-14 h-14 rounded-lg bg-gold/10 border border-gold/20 grid place-items-center text-gold overflow-hidden shrink-0">
-                  {s.imageUrl ? <Photo src={s.imageUrl} alt={s.name} className="w-full h-full object-cover" /> : <Scissors size={18} />}
+          <section className="surface min-h-[340px] p-5 sm:p-7" aria-live="polite">
+            {step === 0 && (
+              <>
+                <div className="mb-6 flex items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/20 bg-gold/10 text-gold"><Scissors size={18} /></span>
+                  <div><h2 className="font-display text-xl sm:text-2xl">Escolha o serviço</h2><p className="mt-1 text-sm text-cream/50">Encontre o cuidado certo para a sua visita.</p></div>
                 </div>
-                <div className="flex-1 min-w-0"><div className="font-medium">{s.name}</div><div className="text-xs text-cream/50 mt-1 line-clamp-2">{s.description}</div><div className="text-[11px] text-cream/35 mt-2">{s.durationMin || 30} minutos</div></div>
-                <span className="font-display gold-text whitespace-nowrap">{s.priceMt} MT</span>
-              </button>
-            ))}
+                {catalogLoading ? (
+                  <div role="status" aria-live="polite" className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border border-line bg-card text-sm text-cream/50">
+                    <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-gold motion-reduce:animate-none" />
+                    <span>A carregar serviços…</span>
+                  </div>
+                ) : catalogError ? (
+                  <div role="alert" className="flex min-h-36 flex-col items-center justify-center gap-4 rounded-xl border border-line bg-card p-5 text-center">
+                    <p className="max-w-sm text-sm leading-relaxed text-cream/60">{catalogError}</p>
+                    <button type="button" onClick={() => setCatalogRetry((current) => current + 1)} className="btn-ghost min-h-11 px-4">Tentar novamente</button>
+                  </div>
+                ) : services.length > 0 ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {services.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        aria-pressed={serviceId === item.id}
+                        onClick={() => selectService(item)}
+                        className={`group flex min-h-28 w-full items-center gap-3 rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${serviceId === item.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}
+                      >
+                        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-gold/20 bg-gold/10 text-gold">
+                          {item.imageUrl ? <Photo src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <Scissors size={18} />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-cream">{item.name}</div>
+                          <div className="mt-1 line-clamp-2 text-xs leading-relaxed text-cream/50">{item.description}</div>
+                          <div className="mt-2 text-xs text-cream/40">{item.durationMin || 30} minutos</div>
+                        </div>
+                        <span className="whitespace-nowrap font-display text-sm gold-text">{item.priceMt} MT</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div role="status" className="grid min-h-36 place-items-center rounded-xl border border-line bg-card p-5 text-center text-sm text-cream/55">Nenhum serviço está disponível para marcação de momento.</div>
+                )}
+              </>
+            )}
+
+            {step === 1 && (
+              <>
+                <div className="mb-6 flex items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/20 bg-gold/10 text-gold"><UserIc size={18} /></span>
+                  <div><h2 className="font-display text-xl sm:text-2xl">Escolha o barbeiro</h2><p className="mt-1 text-sm text-cream/50">Selecione quem vai cuidar do seu corte.</p></div>
+                </div>
+                {catalogLoading ? (
+                  <div role="status" aria-live="polite" className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border border-line bg-card text-sm text-cream/50">
+                    <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-gold motion-reduce:animate-none" />
+                    <span>A carregar barbeiros…</span>
+                  </div>
+                ) : catalogError ? (
+                  <div role="alert" className="flex min-h-36 flex-col items-center justify-center gap-4 rounded-xl border border-line bg-card p-5 text-center">
+                    <p className="max-w-sm text-sm leading-relaxed text-cream/60">{catalogError}</p>
+                    <button type="button" onClick={() => setCatalogRetry((current) => current + 1)} className="btn-ghost min-h-11 px-4">Tentar novamente</button>
+                  </div>
+                ) : barbers.length > 0 ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {barbers.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        aria-pressed={barberId === item.id}
+                        onClick={() => selectBarber(item)}
+                        className={`flex min-h-24 w-full items-center gap-3 rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${barberId === item.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}
+                      >
+                        <Photo src={item.user?.avatarUrl} alt={item.user?.name || 'Barbeiro'} className="h-14 w-14 shrink-0 rounded-full border border-gold/20 bg-gold/10 object-cover" fallback={<span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/20 bg-gold/10 text-gold"><UserIc size={18} /></span>} />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-medium">{item.user?.name}</div>
+                          <div className="mt-1 truncate text-xs text-cream/50">{item.specialty || item.title}</div>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 text-sm text-gold"><Star size={14} /> {item.rating?.toFixed(1)} <span className="text-muted">({item.reviewsCount})</span></span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div role="status" className="grid min-h-36 place-items-center rounded-xl border border-line bg-card p-5 text-center text-sm text-cream/55">Nenhum barbeiro está disponível para marcação de momento.</div>
+                )}
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <div className="mb-6 flex items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/20 bg-gold/10 text-gold"><Clock size={18} /></span>
+                  <div><h2 className="font-display text-xl sm:text-2xl">Data e hora</h2><p className="mt-1 text-sm text-cream/50">Escolha quando prefere passar pela barbearia.</p></div>
+                </div>
+                <label htmlFor="booking-date" className="mb-2 block text-sm font-medium">Data da visita</label>
+                <input id="booking-date" type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setDate(event.target.value)} className="mb-6 min-h-12 w-full rounded-xl border border-line bg-card px-4 text-cream [color-scheme:dark] focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 sm:max-w-xs" />
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium">Horários disponíveis</span>
+                  <span className="text-xs text-cream/40">Hora local</span>
+                </div>
+                <div role="group" aria-label="Horários disponíveis" className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                  {times.map((slot) => <Chip key={slot} label={slot} active={time === slot} onClick={() => selectTimeSlot(slot)} />)}
+                </div>
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <div className="mb-6 flex items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/20 bg-gold/10 text-gold"><Calendar size={18} /></span>
+                  <div><h2 className="font-display text-xl sm:text-2xl">Tudo certo?</h2><p className="mt-1 text-sm text-cream/50">Reveja os detalhes antes de confirmar.</p></div>
+                </div>
+                <dl className="divide-y divide-line/60 rounded-xl border border-line bg-card">
+                  {[
+                    ['Serviço', service?.name || 'Por selecionar'],
+                    ['Barbeiro', barber?.user?.name || 'Por selecionar'],
+                    ['Data', formattedDate],
+                    ['Hora', time],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+                      <dt className="shrink-0 text-cream/50">{label}</dt><dd className="text-right font-medium">{value}</dd>
+                    </div>
+                  ))}
+                  <div className="flex items-center justify-between px-4 py-4"><dt className="text-sm text-cream/50">Total</dt><dd className="font-display text-xl gold-text">{service?.priceMt} MT</dd></div>
+                </dl>
+                <label htmlFor="booking-notes" className="mb-2 mt-5 block text-sm font-medium">Observações <span className="font-normal text-cream/45">(opcional)</span></label>
+                <textarea id="booking-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} className="min-h-24 w-full resize-y rounded-xl border border-line bg-card p-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20" placeholder="Preferências de corte, produtos ou outros detalhes…" />
+                <p className="mt-1 text-right text-xs text-cream/35">{notes.length}/500</p>
+              </>
+            )}
+          </section>
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="btn-ghost min-h-12 disabled:cursor-not-allowed disabled:opacity-40">← Voltar</button>
+            {step < 3 ? (
+              <button type="button" onClick={continueToNextStep} disabled={!canNext} className="btn-gold inline-flex min-h-12 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">Continuar <Arrow size={18} /></button>
+            ) : (
+              <button type="button" onClick={confirm} disabled={saving} className="btn-gold inline-flex min-h-12 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60">{saving ? 'A confirmar…' : <>Confirmar marcação <Arrow size={18} /></>}</button>
+            )}
           </div>
-        </>)}
+        </div>
 
-        {step === 1 && (<>
-          <h3 className="flex items-center gap-2 text-gold font-medium mb-4"><UserIc size={18} /> Escolha o Barbeiro</h3>
-          <div className="space-y-3">
-            {barbers.map((b) => (
-              <button type="button" key={b.id} aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)} className={`w-full text-left rounded-xl border p-4 flex items-center gap-3 transition ${barberId === b.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}>
-                <Photo src={b.user?.avatarUrl} alt={b.user?.name || 'Barbeiro'} className="w-14 h-14 rounded-full bg-gold/10 border border-gold/20 object-cover shrink-0" fallback={<div className="w-14 h-14 rounded-full bg-gold/10 border border-gold/20 grid place-items-center text-gold"><UserIc size={18} /></div>} />
-                <div className="flex-1 min-w-0"><div className="font-medium">{b.user?.name}</div><div className="text-xs text-cream/50 mt-1">{b.specialty || b.title}</div></div>
-                <span className="text-gold text-sm inline-flex items-center gap-1"><Star size={14} /> {b.rating?.toFixed(1)} <span className="text-muted">({b.reviewsCount})</span></span>
-              </button>
-            ))}
-          </div>
-        </>)}
-
-        {step === 2 && (<>
-          <h3 className="flex items-center gap-2 text-gold font-medium mb-4"><Clock size={18} /> Selecione a Data e Hora</h3>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-card border border-line rounded-xl p-2.5 mb-5 text-cream [color-scheme:dark]" />
-          <div className="text-xs text-cream/50 mb-2">Horários Disponíveis</div>
-          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">{times.map((t) => <Chip key={t} label={t} active={time === t} onClick={() => setTime(t)} />)}</div>
-        </>)}
-
-        {step === 3 && (<>
-          <h3 className="flex items-center gap-2 text-gold font-medium mb-4"><Calendar size={18} /> Confirme os detalhes</h3>
-          <div className="rounded-xl border border-line bg-card divide-y divide-line/60">
-            {[['Serviço', service?.name], ['Barbeiro', barber?.user?.name], ['Data', new Date(date).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })], ['Hora', time]].map(([k, v]) => (
-              <div key={k} className="flex justify-between px-4 py-3 text-sm"><span className="text-cream/50">{k}</span><span className="font-medium">{v}</span></div>
-            ))}
-            <div className="flex justify-between px-4 py-3"><span className="text-cream/50">Total</span><span className="font-display text-lg gold-text">{service?.priceMt} MT</span></div>
-          </div>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-card border border-line rounded-xl p-3 mt-4 min-h-20" placeholder="Observação (opcional) — ex.: preferências de corte, produtos, etc." />
-        </>)}
-      </section>
-
-      <div className="flex justify-between mt-6">
-        <button onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="btn-ghost disabled:opacity-40">← Voltar</button>
-        {step < 3 ? (
-          <button onClick={() => setStep((s) => s + 1)} disabled={!canNext} className="btn-gold inline-flex items-center gap-2 disabled:opacity-50">Próximo <Arrow size={18} /></button>
-        ) : (
-          <button onClick={confirm} disabled={saving} className="btn-gold inline-flex items-center gap-2 disabled:opacity-60">{saving ? 'A confirmar...' : <>Confirmar Marcação <Arrow size={18} /></>}</button>
-        )}
+        <aside className="surface p-5 lg:sticky lg:top-6" aria-label="Resumo da marcação">
+          <p className="eyebrow mb-2">O seu resumo</p>
+          <h2 className="font-display text-xl">A sua visita</h2>
+          <div className="my-5 h-px bg-line" />
+          <dl className="space-y-4 text-sm">
+            <div><dt className="mb-1 text-xs text-cream/45">SERVIÇO</dt><dd className="font-medium">{service?.name || 'Selecione um serviço'}</dd></div>
+            <div><dt className="mb-1 text-xs text-cream/45">BARBEIRO</dt><dd className="font-medium">{barber?.user?.name || 'Escolha o seu profissional'}</dd></div>
+            <div><dt className="mb-1 text-xs text-cream/45">DATA E HORA</dt><dd className="font-medium">{date && time ? `${formattedDate} · ${time}` : 'Escolha a data e o horário'}</dd></div>
+            {service && <div><dt className="mb-1 text-xs text-cream/45">DURAÇÃO</dt><dd className="font-medium">{service.durationMin || 30} minutos</dd></div>}
+          </dl>
+          <div className="my-5 h-px bg-line" />
+          <div className="flex items-center justify-between gap-3"><span className="text-sm text-cream/55">Total estimado</span><span className="font-display text-xl gold-text">{service ? `${service.priceMt} MT` : '—'}</span></div>
+          <p className="mt-5 text-xs leading-relaxed text-cream/40">A marcação será confirmada após submeter o pedido.</p>
+        </aside>
       </div>
+
       <div className="divider mt-10"><Diamond size={10} className="text-gold/50" /></div>
     </main>
   );
