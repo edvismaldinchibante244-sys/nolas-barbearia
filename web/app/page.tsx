@@ -122,18 +122,26 @@ export default async function Home() {
       {/* GALERIA */}
       <section id="galeria" className="px-5 sm:px-8 py-16 border-t border-line/40">
         <Titulo n="02" eyebrow="O nosso trabalho">Galeria</Titulo>
-        {fotos.length ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+        <Reveal>
+          <figure className="surface overflow-hidden">
+            <Photo
+              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Painel%20Luxuoso%20da%20Royal%20Cut-qPixKvHwM3ac7xwfXtlh9MeZ02hY8j.png"
+              alt="Painel visual da Royal Cut Barbershop com cortes, interior, produtos e promoção."
+              className="block h-auto w-full object-contain"
+            />
+            <figcaption className="px-4 py-3 text-sm text-cream/55">Painel Luxuoso da Royal Cut</figcaption>
+          </figure>
+        </Reveal>
+        {fotos.length > 0 && (
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
             {fotos.slice(0, 8).map((g, i) => (
-              <Reveal key={g.id} delay={i * 55}>
-                <div className="rounded-2xl overflow-hidden border border-line group">
-                  <Photo src={g.url} alt={g.caption || ''} className="w-full h-44 object-cover transition-transform duration-[1.1s] group-hover:scale-110" />
+              <Reveal key={g.id || i} delay={i * 55}>
+                <div className="group overflow-hidden rounded-2xl border border-line">
+                  <Photo src={g.url} alt={g.caption || 'Foto de um trabalho da Royal Cut'} className="h-44 w-full object-cover transition-transform duration-[1.1s] group-hover:scale-110" />
                 </div>
               </Reveal>
             ))}
           </div>
-        ) : (
-          <Reveal><div className="surface p-14 text-center"><Crown size={28} className="text-gold/35 mx-auto" /><p className="text-cream/45 mt-3 text-sm">As fotos dos trabalhos aparecem aqui.</p></div></Reveal>
         )}
       </section>
 
