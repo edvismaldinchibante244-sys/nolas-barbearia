@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  BARBER
+  OWNER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  MPESA
+  EMOLA
+  CARD
+}
+
+model User {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  phone           String    @unique
+  password        String
+  role            Role      @default(CLIENT)
+  avatarUrl       String?
+  isVip           Boolean   @default(false)
+  birthDate       DateTime?
+  gender          String?
+  notificationsOn Boolean   @default(true)
+  loyaltyPoints   Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  barber   Barber?
+  bookings Booking[] @relation("ClientBookings")
+  reviews  Review[]
+  payments Payment[]
+}
+
+model Barber {
+  id            String  @id @default(cuid())
+  user          User    @relation(fields: [userId], references: [id])
+  userId        String  @unique
+  title         String  @default("Barbeiro Profissional")
+  specialty     String?
+  commissionPct Int     @default(30)
+  rating        Float   @default(5)
+  reviewsCount  Int     @default(0)
+  active        Boolean @default(true)
+
+  bookings    Booking[]
+  commissions Commission[]
+  reviews     Review[]
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  priceMt     Int
+  durationMin Int      @default(30)
+  imageUrl    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  bookings Booking[]
+  payments Payment[]
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  client    User          @relation("ClientBookings", fields: [clientId], references: [id])
+  clientId  String
+  barber    Barber        @relation(fields: [barberId], references: [id])
+  barberId  String
+  service   Service       @relation(fields: [serviceId], references: [id])
+  serviceId String
+  date      DateTime
+  time      String
+  status    BookingStatus @default(PENDING)
+  notes     String?
+  createdAt DateTime      @default(now())
+
+  commission Commission?
+  payment    Payment?
+}
+
+model Commission {
+  id        String   @id @default(cuid())
+  barber    Barber   @relation(fields: [barberId], references: [id])
+  barberId  String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  bookingId String   @unique
+  amountMt  Int
+  paid      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  name       String
+  category   String   @default("Produtos")
+  quantity   Int      @default(0)
+  costMt     Int      @default(0)
+  priceMt    Int      @default(0)
+  imageUrl   String?
+  trackStock Boolean  @default(true)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model Promotion {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  discountPct Int       @default(0)
+  validUntil  DateTime?
+  imageUrl    String?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  booking   Booking?      @relation(fields: [bookingId], references: [id])
+  bookingId String?       @unique
+  client    User?         @relation(fields: [clientId], references: [id])
+  clientId  String?
+  service   Service?      @relation(fields: [serviceId], references: [id])
+  serviceId String?
+  amountMt  Int
+  method    PaymentMethod @default(CASH)
+  createdAt DateTime      @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  description String
+  category    String   @default("Geral")
+  amountMt    Int
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model GalleryPhoto {
+  id        String   @id @default(cuid())
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  client    User     @relation(fields: [clientId], references: [id])
+  clientId  String
+  barber    Barber?  @relation(fields: [barberId], references: [id])
+  barberId  String?
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
