@@ -4,7 +4,7 @@ import { api } from '../../../lib/api';
 import { DashShell } from '../../../components/dash-shell';
 import { Field, PhoneField, SelectField, PhotoField } from '../../../components/form';
 import { Photo } from '../../../components/photo';
-import { User as UserIc, Mail, Phone, Scissors, Wallet, Star } from '../../../components/icons';
+import { User as UserIc, Mail, Phone, Scissors, Wallet, Star, Pencil } from '../../../components/icons';
 
 const vazio = { name: '', email: '', phone: '', specialty: '', commissionPct: '30', avatarUrl: '', active: 'true' };
 
@@ -19,18 +19,33 @@ export default function Barbeiros() {
   const load = () => api.get('/barbers').then((r) => setItems(r.data)).catch(() => {});
   useEffect(() => { load(); }, []);
 
+  const [editId, setEditId] = useState<string | null>(null);
+
+  function startEdit(b: any) {
+    const phone: string = b.user?.phone || '';
+    const m = phone.match(/^(\+\d{3})(.*)$/);
+    setCode(m ? m[1] : '+258');
+    setF({ name: b.user?.name || '', email: b.user?.email || '', phone: m ? m[2] : phone, specialty: b.specialty || '', commissionPct: String(b.commissionPct ?? 30), avatarUrl: b.user?.avatarUrl || '', active: String(b.active !== false) });
+    setEditId(b.id); setMsg('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function cancelEdit() { setEditId(null); setF(vazio); setMsg(''); }
+
   async function create() {
     if (!f.name || !f.email || !f.phone) return setMsg('Preencha nome, email e telefone.');
+    const body = { ...f, phone: `${code}${f.phone.replace(/\s/g, '')}`, active: f.active === 'true' };
     try {
-      await api.post('/barbers', { ...f, phone: `${code}${f.phone.replace(/\s/g, '')}`, active: f.active === 'true' });
-      setF(vazio); setMsg(''); setOk('Barbeiro cadastrado ✔'); setTimeout(() => setOk(''), 3000); load();
+      if (editId) await api.patch(`/barbers/${editId}`, body);
+      else await api.post('/barbers', body);
+      setOk(editId ? 'Barbeiro atualizado.' : 'Barbeiro cadastrado.'); setTimeout(() => setOk(''), 3000);
+      setF(vazio); setEditId(null); setMsg(''); load();
     } catch (e: any) { setMsg(e?.response?.data?.message || 'Erro. Faça login como dono.'); }
   }
 
   return (
     <DashShell>
       <div className="p-4 sm:p-6 md:p-8 mx-auto max-w-5xl">
-        <h1 className="display text-3xl">Cadastrar Barbeiro</h1>
+        <h1 className="display text-3xl">{editId ? 'Editar Barbeiro' : 'Cadastrar Barbeiro'}</h1>
         <p className="text-cream/45 text-sm">Adicione um novo barbeiro à equipa</p>
         {msg && <div className="bg-bad/10 text-bad text-sm rounded-xl p-3 mt-5 border border-bad/20">{msg}</div>}
         {ok && <div className="bg-ok/10 text-ok text-sm rounded-xl p-3 mt-5 border border-ok/20">{ok}</div>}
@@ -48,8 +63,10 @@ export default function Barbeiros() {
                 <SelectField icon={Star} label="Status" value={f.active} onChange={set('active')} placeholder="Selecionar"
                   options={[{ value: 'true', label: 'Ativo' }, { value: 'false', label: 'Inativo' }]} />
               </div>
-              <button onClick={create} className="btn-gold w-full">Cadastrar Barbeiro</button>
-              <p className="text-[10px] text-cream/35 text-center">Senha inicial do barbeiro: <b className="text-cream/60">123456</b></p>
+              <button onClick={create} className="btn-gold w-full">{editId ? 'Salvar Alterações' : 'Cadastrar Barbeiro'}</button>
+              {editId
+                ? <button onClick={cancelEdit} className="w-full text-sm text-cream/50 hover:text-cream py-1">Cancelar edição</button>
+                : <p className="text-[10px] text-cream/35 text-center">Senha inicial do barbeiro: <b className="text-cream/60">123456</b></p>}
             </div>
           </div>
         </div>
@@ -69,6 +86,7 @@ export default function Barbeiros() {
                 <div className="inline-flex items-center gap-1 text-gold"><Star size={14} /> {b.rating?.toFixed(1)}</div>
                 <div className="text-[10px] text-muted">{b.reviewsCount} aval.</div>
               </div>
+              <button onClick={() => startEdit(b)} aria-label={`Editar ${b.user?.name}`} className="w-9 h-9 rounded-lg border border-line grid place-items-center text-cream/60 hover:text-gold hover:border-gold/40 shrink-0"><Pencil size={16} /></button>
             </div>
           ))}
           {items.length === 0 && <div className="surface p-10 text-center text-cream/40 text-sm sm:col-span-2">Sem barbeiros.</div>}

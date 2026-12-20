@@ -41,6 +41,8 @@ model User {
   gender          String?
   notificationsOn Boolean   @default(true)
   loyaltyPoints   Int       @default(0)
+  resetCodeHash   String?
+  resetExpires    DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -153,6 +155,23 @@ model Expense {
   amountMt    Int
   date        DateTime @default(now())
   createdAt   DateTime @default(now())
+}
+
+model ShopSettings {
+  id                 String   @id @default("main")
+  name               String   @default("Royal Cut Barbershop")
+  phone              String?
+  whatsapp           String?
+  email              String?
+  address            String?
+  city               String?
+  instagram          String?
+  facebook           String?
+  tiktok             String?
+  openingHours       String   @db.Text
+  slotIntervalMin    Int      @default(30)
+  pointsPerBooking   Int      @default(10)
+  updatedAt          DateTime @updatedAt
 }
 
 model GalleryPhoto {

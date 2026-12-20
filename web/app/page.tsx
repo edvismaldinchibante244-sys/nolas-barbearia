@@ -3,7 +3,7 @@ import { API_URL } from '../lib/api';
 import { PublicShell } from '../components/public-shell';
 import { Photo } from '../components/photo';
 import { Reveal } from '../components/reveal';
-import { Scissors, Razor, Crown, Star, Arrow, Diamond, Play, Phone, Whatsapp, User as UserIc } from '../components/icons';
+import { Scissors, Razor, Crown, Star, Arrow, Diamond, ImageIc, Phone, Whatsapp, User as UserIc } from '../components/icons';
 
 async function getJson(path: string) {
   try { const r = await fetch(`${API_URL}${path}`, { cache: 'no-store' }); return r.ok ? r.json() : []; }
@@ -43,38 +43,52 @@ export default async function Home() {
   return (
     <PublicShell>
       {/* HERO */}
-      <section id="inicio" className="px-5 sm:px-8 pt-10 pb-14">
-        <div className="grid lg:grid-cols-[1.15fr_.85fr] gap-7 items-stretch">
-          <div className="flex flex-col justify-center py-6">
-            <h1 className="reveal d1 display font-extrabold text-[clamp(2.6rem,6vw,4.4rem)] leading-[0.95] text-balance">
-              Mais que um corte, um estilo <span className="gold-text italic font-semibold">de vida.</span>
+      <section id="inicio" className="px-5 sm:px-8 pt-8 pb-10 lg:pt-12 lg:pb-12">
+        <div className="grid lg:grid-cols-[1.05fr_.95fr] xl:gap-12 gap-8 items-center">
+          <div className="flex flex-col justify-center py-4 lg:py-8">
+            <div className="reveal d1 eyebrow flex items-center gap-3 mb-6"><span className="w-8 h-px bg-gold/60 shrink-0" /> Barbearia premium <span className="text-cream/35">·</span> Beira</div>
+            <h1 className="reveal d1 display font-extrabold text-[clamp(2.8rem,6.2vw,5.1rem)] leading-[0.94] text-balance">
+              Mais que um corte, <span className="gold-text italic font-semibold">uma assinatura.</span>
             </h1>
-            <p className="reveal d2 mt-7 text-cream/55 text-lg max-w-md leading-relaxed font-light">
-              Royal Cut — a barbearia premium de Beira, com estilo, qualidade e confiança.
+            <p className="reveal d2 mt-6 text-cream/60 text-base sm:text-lg max-w-md leading-relaxed">
+              Técnica apurada, atenção ao detalhe e um espaço feito para se sentir no seu melhor.
             </p>
-            <div className="reveal d3 mt-9 flex flex-wrap items-center gap-5">
+            <div className="reveal d3 mt-8 flex flex-wrap items-center gap-4">
               <Link href="/cliente/marcar" className="btn-gold inline-flex items-center gap-2.5">
                 Marcar Atendimento <Arrow size={18} />
               </Link>
               <a href="#galeria" className="inline-flex items-center gap-3 text-cream/75 hover:text-goldHi transition group">
                 <span className="w-11 h-11 rounded-full border border-line grid place-items-center group-hover:border-gold/60 transition">
-                  <Play size={15} className="text-gold ml-0.5" />
+                  <ImageIc size={17} className="text-gold" />
                 </span>
-                <span className="text-sm">Ver Vídeo</span>
+                <span className="text-sm">Ver Galeria</span>
               </a>
+            </div>
+            <div className="reveal d4 mt-9 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-cream/45">
+              <span className="w-2 h-2 rounded-full bg-gold" />
+              <span>Atendimento com hora marcada</span>
+              <span className="hidden sm:inline text-cream/20">/</span>
+              <span>Beira, Moçambique</span>
             </div>
           </div>
 
           {/* mosaico */}
-          <div className="reveal d2 grid grid-cols-3 grid-rows-2 gap-3 min-h-[380px]">
-            <div className="col-span-2 row-span-2 rounded-2xl overflow-hidden border border-line relative group">
-              <Photo src={fotos[0]?.url} alt="Royal Cut" className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-105"
+          <div className="reveal d2 grid grid-cols-3 grid-rows-2 gap-3 min-h-[380px] lg:min-h-[460px] xl:min-h-[520px]">
+              <div className={`${fotos.length >= 3 ? 'col-span-2' : 'col-span-3'} row-span-2 rounded-2xl overflow-hidden border border-line relative group`}>
+              <Photo src={fotos[0]?.url || '/images/barber-hero.png'} alt="Barbeiro a preparar um corte na Royal Cut" className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-105"
                 fallback={<div className="text-center px-5"><Razor size={48} className="text-gold/55 mx-auto" /><div className="display text-base mt-3 text-cream/60">Royal Cut</div><div className="text-[10px] text-muted mt-1">Adicione fotos na Galeria</div></div>} />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-ink/10 pointer-events-none" />
+              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-7">
+                <div>
+                  <span className="eyebrow text-[9px]">O cuidado está nos detalhes</span>
+                  <p className="display text-xl sm:text-2xl text-cream mt-2">Precisão. Presença.</p>
+                </div>
+                <span className="shrink-0 border border-cream/25 bg-ink/45 backdrop-blur-sm px-3 py-2 text-[10px] tracking-[.22em] uppercase text-cream/80">Royal Cut</span>
+              </div>
             </div>
-            {[fotos[1]?.url, fotos[2]?.url].map((u, i) => (
+            {fotos.length >= 3 && [fotos[1]?.url, fotos[2]?.url].map((u, i) => (
               <div key={i} className="rounded-2xl overflow-hidden border border-line group">
-                <Photo src={u} alt="" className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-110" fallback={<Diamond size={15} className="text-gold/25" />} />
+                <Photo src={u} alt={fotos[i + 1]?.caption || 'Detalhe de um corte realizado na Royal Cut'} className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-110" fallback={<Diamond size={15} className="text-gold/25" />} />
               </div>
             ))}
           </div>
@@ -122,18 +136,26 @@ export default async function Home() {
       {/* GALERIA */}
       <section id="galeria" className="px-5 sm:px-8 py-16 border-t border-line/40">
         <Titulo n="02" eyebrow="O nosso trabalho">Galeria</Titulo>
-        {fotos.length ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+        <Reveal>
+          <figure className="surface overflow-hidden">
+            <Photo
+              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Painel%20Luxuoso%20da%20Royal%20Cut-qPixKvHwM3ac7xwfXtlh9MeZ02hY8j.png"
+              alt="Painel visual da Royal Cut Barbershop com cortes, interior, produtos e promoção."
+              className="block h-auto w-full object-contain"
+            />
+            <figcaption className="px-4 py-3 text-sm text-cream/55">Painel Luxuoso da Royal Cut</figcaption>
+          </figure>
+        </Reveal>
+        {fotos.length > 0 && (
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
             {fotos.slice(0, 8).map((g, i) => (
-              <Reveal key={g.id} delay={i * 55}>
-                <div className="rounded-2xl overflow-hidden border border-line group">
-                  <Photo src={g.url} alt={g.caption || ''} className="w-full h-44 object-cover transition-transform duration-[1.1s] group-hover:scale-110" />
+              <Reveal key={g.id || i} delay={i * 55}>
+                <div className="group overflow-hidden rounded-2xl border border-line">
+                  <Photo src={g.url} alt={g.caption || 'Foto de um trabalho da Royal Cut'} className="h-44 w-full object-cover transition-transform duration-[1.1s] group-hover:scale-110" />
                 </div>
               </Reveal>
             ))}
           </div>
-        ) : (
-          <Reveal><div className="surface p-14 text-center"><Crown size={28} className="text-gold/35 mx-auto" /><p className="text-cream/45 mt-3 text-sm">As fotos dos trabalhos aparecem aqui.</p></div></Reveal>
         )}
       </section>
 

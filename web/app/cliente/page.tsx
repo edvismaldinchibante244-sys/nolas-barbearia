@@ -27,6 +27,7 @@ export default function ClienteHome() {
     { t: 'Histórico', Ic: Clock, href: '/cliente/historico' },
     { t: 'Avaliações', Ic: Star, href: '/cliente/avaliacoes' },
     { t: 'Marcar', Ic: Calendar, href: '/cliente/marcar', hi: true },
+    { t: 'Fidelidade', Ic: Diamond, href: '/cliente/fidelidade' },
     { t: 'Meu Perfil', Ic: Crown, href: '/cliente/perfil' },
   ];
 

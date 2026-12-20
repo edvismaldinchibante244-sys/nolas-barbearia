@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '../../../lib/api';
 import type { Service } from '@royal-cut/types';
-import { Scissors, User as UserIc, Clock, Calendar, Arrow, Diamond } from '../../../components/icons';
+import { Scissors, User as UserIc, Clock, Calendar, Arrow, Diamond, Star } from '../../../components/icons';
+import { Photo } from '../../../components/photo';
 
 const times = ['09:00','09:30','10:00','10:30','11:00','14:00','14:30','15:00','16:00','16:30','17:00'];
 const steps = ['Serviço', 'Barbeiro', 'Data e Hora', 'Confirmar'];
@@ -26,7 +27,7 @@ export default function Marcar() {
     Promise.all([api.get('/services'), api.get('/barbers')]).then(([s, b]) => {
       setServices(s.data); setBarbers(b.data);
       setServiceId(s.data[0]?.id || ''); setBarberId(b.data[0]?.id || '');
-    }).catch(() => setMsg('Erro a carregar dados. A API está a correr?'));
+    }).catch(() => setMsg('Não foi possível carregar os serviços agora. Tente novamente ou fale connosco.'));
   }, []);
 
   const service = services.find((s) => s.id === serviceId);
@@ -48,12 +49,13 @@ export default function Marcar() {
 
   return (
     <main className="min-h-screen max-w-3xl mx-auto px-6 py-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl">Marcar Atendimento</h1>
-          <p className="text-cream/50 text-sm">Agende o seu corte de forma rápida e simples</p>
+          <p className="eyebrow mb-2">Royal Cut · Beira</p>
+          <h1 className="font-display text-3xl sm:text-4xl">O seu próximo corte começa aqui</h1>
+          <p className="text-cream/55 text-sm mt-2">Escolha o serviço, o barbeiro e o horário que melhor lhe convém.</p>
         </div>
-        <Link href="/cliente" className="text-sm text-gold hover:text-goldHi">← Voltar</Link>
+        <Link href="/cliente" className="text-sm text-gold hover:text-goldHi">← Voltar ao painel</Link>
       </div>
 
       {/* passos */}
@@ -71,19 +73,19 @@ export default function Marcar() {
         ))}
       </div>
 
-      {msg && <div className="bg-bad/10 text-bad text-sm rounded-xl p-3 mt-6 border border-bad/20">{msg}</div>}
+      {msg && <div role="alert" className="bg-bad/10 text-bad text-sm rounded-xl p-4 mt-6 border border-bad/20"><p>{msg}</p><Link href="/#contactos" className="inline-flex mt-2 underline underline-offset-4 hover:text-cream">Falar com a equipa</Link></div>}
 
       <section className="surface p-6 mt-6 min-h-[280px]">
         {step === 0 && (<>
           <h3 className="flex items-center gap-2 text-gold font-medium mb-4"><Scissors size={18} /> Escolha o Serviço</h3>
           <div className="grid sm:grid-cols-2 gap-3">
             {services.map((s) => (
-              <button key={s.id} onClick={() => setServiceId(s.id)} className={`text-left rounded-xl border p-4 flex items-center gap-3 transition ${serviceId === s.id ? 'border-gold bg-gold/5' : 'border-line bg-card hover:border-gold/40'}`}>
-                <div className="w-11 h-11 rounded-lg bg-gold/10 border border-gold/20 grid place-items-center text-gold overflow-hidden">
-                  {s.imageUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={s.imageUrl} alt={s.name} className="w-11 h-11 object-cover" /> : <Scissors size={18} />}
+              <button type="button" key={s.id} aria-pressed={serviceId === s.id} onClick={() => setServiceId(s.id)} className={`text-left rounded-xl border p-4 flex items-center gap-3 transition ${serviceId === s.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}>
+                <div className="w-14 h-14 rounded-lg bg-gold/10 border border-gold/20 grid place-items-center text-gold overflow-hidden shrink-0">
+                  {s.imageUrl ? <Photo src={s.imageUrl} alt={s.name} className="w-full h-full object-cover" /> : <Scissors size={18} />}
                 </div>
-                <div className="flex-1"><div className="font-medium">{s.name}</div><div className="text-xs text-cream/50">{s.description}</div></div>
-                <span className="font-display gold-text">{s.priceMt} MT</span>
+                <div className="flex-1 min-w-0"><div className="font-medium">{s.name}</div><div className="text-xs text-cream/50 mt-1 line-clamp-2">{s.description}</div><div className="text-[11px] text-cream/35 mt-2">{s.durationMin || 30} minutos</div></div>
+                <span className="font-display gold-text whitespace-nowrap">{s.priceMt} MT</span>
               </button>
             ))}
           </div>
@@ -93,10 +95,10 @@ export default function Marcar() {
           <h3 className="flex items-center gap-2 text-gold font-medium mb-4"><UserIc size={18} /> Escolha o Barbeiro</h3>
           <div className="space-y-3">
             {barbers.map((b) => (
-              <button key={b.id} onClick={() => setBarberId(b.id)} className={`w-full text-left rounded-xl border p-4 flex items-center gap-3 transition ${barberId === b.id ? 'border-gold bg-gold/5' : 'border-line bg-card hover:border-gold/40'}`}>
-                <div className="w-11 h-11 rounded-full bg-gold/10 border border-gold/20 grid place-items-center text-gold"><UserIc size={18} /></div>
-                <div className="flex-1"><div className="font-medium">{b.user?.name}</div><div className="text-xs text-cream/50">{b.specialty || b.title}</div></div>
-                <span className="text-gold text-sm">★ {b.rating?.toFixed(1)} <span className="text-muted">({b.reviewsCount})</span></span>
+              <button type="button" key={b.id} aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)} className={`w-full text-left rounded-xl border p-4 flex items-center gap-3 transition ${barberId === b.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}>
+                <Photo src={b.user?.avatarUrl} alt={b.user?.name || 'Barbeiro'} className="w-14 h-14 rounded-full bg-gold/10 border border-gold/20 object-cover shrink-0" fallback={<div className="w-14 h-14 rounded-full bg-gold/10 border border-gold/20 grid place-items-center text-gold"><UserIc size={18} /></div>} />
+                <div className="flex-1 min-w-0"><div className="font-medium">{b.user?.name}</div><div className="text-xs text-cream/50 mt-1">{b.specialty || b.title}</div></div>
+                <span className="text-gold text-sm inline-flex items-center gap-1"><Star size={14} /> {b.rating?.toFixed(1)} <span className="text-muted">({b.reviewsCount})</span></span>
               </button>
             ))}
           </div>

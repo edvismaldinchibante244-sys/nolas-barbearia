@@ -25,5 +25,9 @@ export class BookingsController {
 
   @Get('client/:id') forClient(@Param('id') id: string) { return this.bookings.forClient(id); }
   @Get('barber/:id') forBarber(@Param('id') id: string) { return this.bookings.forBarber(id); }
+  @Patch(':id/cancel') cancel(@Req() req: any, @Param('id') id: string) { return this.bookings.cancelOwn(req.user.userId, id); }
+  @Patch(':id/reschedule') reschedule(@Req() req: any, @Param('id') id: string, @Body() b: any) {
+    return this.bookings.rescheduleOwn(req.user.userId, id, String(b?.date || ''), String(b?.time || ''));
+  }
   @Patch(':id/status') status(@Param('id') id: string, @Query('value') value: string) { return this.bookings.updateStatus(id, value as any); }
 }

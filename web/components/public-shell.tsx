@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Logo } from './logo';
-import { Home, Scissors, ImageIc, Users, Gift, Info, Phone, Arrow, Search, Whatsapp, Instagram, Tiktok, Youtube, User as UserIc } from './icons';
+import { Home, Scissors, ImageIc, Users, Gift, Info, Phone, Arrow, Whatsapp, Instagram, Tiktok, Youtube, User as UserIc } from './icons';
 
 const MENU = [
   { t: 'Início', href: '#inicio', Ic: Home },
@@ -68,7 +68,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       {/* gaveta — telemóvel */}
       <div className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <div className="absolute inset-0 bg-ink/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
-        <aside className={`absolute left-0 top-0 h-full w-[260px] max-w-[85vw] bg-panel border-r border-line px-5 pb-6 flex flex-col overflow-y-auto transition-transform duration-[400ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <aside className={`absolute z-10 left-0 top-0 h-full w-[260px] max-w-[85vw] bg-panel border-r border-line px-5 pb-6 flex flex-col overflow-y-auto transition-transform duration-[400ms] ease-[cubic-bezier(.16,1,.3,1)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
           {Nav}
         </aside>
       </div>
@@ -82,9 +82,6 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           </button>
           <div className="lg:hidden flex items-center gap-2 scale-90 origin-left"><Logo size="sm" /></div>
           <div className="flex-1" />
-          <button aria-label="Pesquisar" className="w-9 h-9 rounded-xl grid place-items-center text-cream/60 hover:text-gold transition">
-            <Search size={18} />
-          </button>
           <Link href="/login" className="btn-ghost !py-2.5 !px-4 text-[13px] inline-flex items-center gap-2">
             <UserIc size={16} /> <span className="hidden sm:inline">Entrar / Registar</span><span className="sm:hidden">Entrar</span>
           </Link>

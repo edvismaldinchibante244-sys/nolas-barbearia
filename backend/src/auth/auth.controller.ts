@@ -16,4 +16,14 @@ export class AuthController {
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
   }
+
+  @Post('forgot-password')
+  forgot(@Body() b: { identifier?: string }) {
+    return this.auth.requestReset(String(b?.identifier || ''));
+  }
+
+  @Post('reset-password')
+  reset(@Body() b: { identifier?: string; code?: string; password?: string }) {
+    return this.auth.resetPassword(String(b?.identifier || ''), String(b?.code || ''), String(b?.password || ''));
+  }
 }
