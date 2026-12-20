@@ -18,18 +18,44 @@ export default function Marcar() {
   const [barbers, setBarbers] = useState<any[]>([]);
   const [serviceId, setServiceId] = useState('');
   const [barberId, setBarberId] = useState('');
-  const [time, setTime] = useState('15:00');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [time, setTime] = useState('');
+  const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [msg, setMsg] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    Promise.all([api.get('/services'), api.get('/barbers')]).then(([s, b]) => {
-      setServices(s.data); setBarbers(b.data);
-      setServiceId(s.data[0]?.id || ''); setBarberId(b.data[0]?.id || '');
-    }).catch(() => setMsg('Não foi possível carregar os serviços agora. Tente novamente ou fale connosco.'));
-  }, []);
+    const controller = new AbortController();
+    let isCurrent = true;
+
+    setCatalogLoading(true);
+    setCatalogError('');
+
+    Promise.all([
+      api.get('/services', { signal: controller.signal, timeout: 10000 }),
+      api.get('/barbers', { signal: controller.signal, timeout: 10000 }),
+    ]).then(([servicesResponse, barbersResponse]) => {
+      if (!isCurrent) return;
+      const loadedServices = servicesResponse.data as Service[];
+      const loadedBarbers = barbersResponse.data as any[];
+      setServices(loadedServices);
+      setBarbers(loadedBarbers);
+      setServiceId((current) => loadedServices.some((item) => item.id === current) ? current : '');
+      setBarberId((current) => loadedBarbers.some((item) => item.id === current) ? current : '');
+    }).catch(() => {
+      if (isCurrent) setCatalogError('Não foi possível carregar o catálogo. Verifique a ligação e tente novamente.');
+    }).finally(() => {
+      if (isCurrent) setCatalogLoading(false);
+    });
+
+    return () => {
+      isCurrent = false;
+      controller.abort();
+    };
+  }, [catalogRetry]);
 
   const service = services.find((s) => s.id === serviceId);
   const barber = barbers.find((b) => b.id === barberId);
@@ -128,7 +154,17 @@ export default function Marcar() {
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/20 bg-gold/10 text-gold"><Scissors size={18} /></span>
                   <div><h2 className="font-display text-xl sm:text-2xl">Escolha o serviço</h2><p className="mt-1 text-sm text-cream/50">Encontre o cuidado certo para a sua visita.</p></div>
                 </div>
-                {services.length > 0 ? (
+                {catalogLoading ? (
+                  <div role="status" aria-live="polite" className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border border-line bg-card text-sm text-cream/50">
+                    <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-gold motion-reduce:animate-none" />
+                    <span>A carregar serviços…</span>
+                  </div>
+                ) : catalogError ? (
+                  <div role="alert" className="flex min-h-36 flex-col items-center justify-center gap-4 rounded-xl border border-line bg-card p-5 text-center">
+                    <p className="max-w-sm text-sm leading-relaxed text-cream/60">{catalogError}</p>
+                    <button type="button" onClick={() => setCatalogRetry((current) => current + 1)} className="btn-ghost min-h-11 px-4">Tentar novamente</button>
+                  </div>
+                ) : services.length > 0 ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {services.map((item) => (
                       <button
@@ -150,9 +186,9 @@ export default function Marcar() {
                       </button>
                     ))}
                   </div>
-                ) : !msg ? (
-                  <div className="grid min-h-36 place-items-center rounded-xl border border-line bg-card text-sm text-cream/50">A carregar os serviços…</div>
-                ) : null}
+                ) : (
+                  <div role="status" className="grid min-h-36 place-items-center rounded-xl border border-line bg-card p-5 text-center text-sm text-cream/55">Nenhum serviço está disponível para marcação de momento.</div>
+                )}
               </>
             )}
 
@@ -162,7 +198,17 @@ export default function Marcar() {
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-gold/20 bg-gold/10 text-gold"><UserIc size={18} /></span>
                   <div><h2 className="font-display text-xl sm:text-2xl">Escolha o barbeiro</h2><p className="mt-1 text-sm text-cream/50">Selecione quem vai cuidar do seu corte.</p></div>
                 </div>
-                {barbers.length > 0 ? (
+                {catalogLoading ? (
+                  <div role="status" aria-live="polite" className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border border-line bg-card text-sm text-cream/50">
+                    <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-gold motion-reduce:animate-none" />
+                    <span>A carregar barbeiros…</span>
+                  </div>
+                ) : catalogError ? (
+                  <div role="alert" className="flex min-h-36 flex-col items-center justify-center gap-4 rounded-xl border border-line bg-card p-5 text-center">
+                    <p className="max-w-sm text-sm leading-relaxed text-cream/60">{catalogError}</p>
+                    <button type="button" onClick={() => setCatalogRetry((current) => current + 1)} className="btn-ghost min-h-11 px-4">Tentar novamente</button>
+                  </div>
+                ) : barbers.length > 0 ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {barbers.map((item) => (
                       <button
@@ -181,9 +227,9 @@ export default function Marcar() {
                       </button>
                     ))}
                   </div>
-                ) : !msg ? (
-                  <div className="grid min-h-36 place-items-center rounded-xl border border-line bg-card text-sm text-cream/50">A carregar os barbeiros…</div>
-                ) : null}
+                ) : (
+                  <div role="status" className="grid min-h-36 place-items-center rounded-xl border border-line bg-card p-5 text-center text-sm text-cream/55">Nenhum barbeiro está disponível para marcação de momento.</div>
+                )}
               </>
             )}
 
@@ -248,7 +294,7 @@ export default function Marcar() {
           <dl className="space-y-4 text-sm">
             <div><dt className="mb-1 text-xs text-cream/45">SERVIÇO</dt><dd className="font-medium">{service?.name || 'Selecione um serviço'}</dd></div>
             <div><dt className="mb-1 text-xs text-cream/45">BARBEIRO</dt><dd className="font-medium">{barber?.user?.name || 'Escolha o seu profissional'}</dd></div>
-            <div><dt className="mb-1 text-xs text-cream/45">DATA E HORA</dt><dd className="font-medium">{date ? `${formattedDate} · ${time}` : 'Escolha um horário'}</dd></div>
+            <div><dt className="mb-1 text-xs text-cream/45">DATA E HORA</dt><dd className="font-medium">{date && time ? `${formattedDate} · ${time}` : 'Escolha a data e o horário'}</dd></div>
             {service && <div><dt className="mb-1 text-xs text-cream/45">DURAÇÃO</dt><dd className="font-medium">{service.durationMin || 30} minutos</dd></div>}
           </dl>
           <div className="my-5 h-px bg-line" />
