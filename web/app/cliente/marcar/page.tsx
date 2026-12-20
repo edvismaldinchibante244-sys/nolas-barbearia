@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { track } from '@vercel/analytics';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '../../../lib/api';
@@ -36,12 +37,36 @@ export default function Marcar() {
     ? new Date(`${date}T12:00:00`).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (letter) => letter.toLocaleUpperCase('pt-PT'))
     : 'Escolha uma data';
 
+  function selectService(item: Service) {
+    setServiceId(item.id);
+    track('Booking Service Selected', { service_name: item.name });
+  }
+
+  function selectBarber(item: any) {
+    setBarberId(item.id);
+    track('Booking Barber Selected');
+  }
+
+  function selectTimeSlot(slot: string) {
+    setTime(slot);
+    track('Booking Time Slot Selected');
+  }
+
+  function continueToNextStep() {
+    track('Booking Step Completed', { step: steps[step].toLowerCase().replace(/\s+/g, '_') });
+    setStep((current) => current + 1);
+  }
+
   async function confirm() {
     setMsg(''); setSaving(true);
     try {
       await api.post('/bookings', { serviceId, barberId, date: new Date(date).toISOString(), time, notes });
+      track('Booking Confirmed');
       router.push('/cliente/historico');
-    } catch (e: any) { setMsg(e?.response?.data?.message || 'Faça login primeiro.'); }
+    } catch (e: any) {
+      track('Booking Submission Failed');
+      setMsg(e?.response?.data?.message || 'Faça login primeiro.');
+    }
     finally { setSaving(false); }
   }
 
@@ -110,7 +135,7 @@ export default function Marcar() {
                         type="button"
                         key={item.id}
                         aria-pressed={serviceId === item.id}
-                        onClick={() => setServiceId(item.id)}
+                        onClick={() => selectService(item)}
                         className={`group flex min-h-28 w-full items-center gap-3 rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${serviceId === item.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}
                       >
                         <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg border border-gold/20 bg-gold/10 text-gold">
@@ -144,7 +169,7 @@ export default function Marcar() {
                         type="button"
                         key={item.id}
                         aria-pressed={barberId === item.id}
-                        onClick={() => setBarberId(item.id)}
+                        onClick={() => selectBarber(item)}
                         className={`flex min-h-24 w-full items-center gap-3 rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${barberId === item.id ? 'border-gold bg-gold/5 shadow-gold' : 'border-line bg-card hover:border-gold/40'}`}
                       >
                         <Photo src={item.user?.avatarUrl} alt={item.user?.name || 'Barbeiro'} className="h-14 w-14 shrink-0 rounded-full border border-gold/20 bg-gold/10 object-cover" fallback={<span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/20 bg-gold/10 text-gold"><UserIc size={18} /></span>} />
@@ -175,7 +200,7 @@ export default function Marcar() {
                   <span className="text-xs text-cream/40">Hora local</span>
                 </div>
                 <div role="group" aria-label="Horários disponíveis" className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
-                  {times.map((slot) => <Chip key={slot} label={slot} active={time === slot} onClick={() => setTime(slot)} />)}
+                  {times.map((slot) => <Chip key={slot} label={slot} active={time === slot} onClick={() => selectTimeSlot(slot)} />)}
                 </div>
               </>
             )}
@@ -209,7 +234,7 @@ export default function Marcar() {
           <div className="mt-5 flex items-center justify-between gap-3">
             <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className="btn-ghost min-h-12 disabled:cursor-not-allowed disabled:opacity-40">← Voltar</button>
             {step < 3 ? (
-              <button type="button" onClick={() => setStep((current) => current + 1)} disabled={!canNext} className="btn-gold inline-flex min-h-12 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">Continuar <Arrow size={18} /></button>
+              <button type="button" onClick={continueToNextStep} disabled={!canNext} className="btn-gold inline-flex min-h-12 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">Continuar <Arrow size={18} /></button>
             ) : (
               <button type="button" onClick={confirm} disabled={saving} className="btn-gold inline-flex min-h-12 items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60">{saving ? 'A confirmar…' : <>Confirmar marcação <Arrow size={18} /></>}</button>
             )}
