@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Logo } from './logo';
-import { Home, Scissors, ImageIc, Users, Gift, Info, Phone, Arrow, Search, Whatsapp, Instagram, Tiktok, Youtube, User as UserIc } from './icons';
+import { Home, Scissors, ImageIc, Users, Gift, Info, Phone, Arrow, Whatsapp, Instagram, Tiktok, Youtube, User as UserIc } from './icons';
 
 const MENU = [
   { t: 'Início', href: '#inicio', Ic: Home },
@@ -82,9 +82,6 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           </button>
           <div className="lg:hidden flex items-center gap-2 scale-90 origin-left"><Logo size="sm" /></div>
           <div className="flex-1" />
-          <button aria-label="Pesquisar" className="w-9 h-9 rounded-xl grid place-items-center text-cream/60 hover:text-gold transition">
-            <Search size={18} />
-          </button>
           <Link href="/login" className="btn-ghost !py-2.5 !px-4 text-[13px] inline-flex items-center gap-2">
             <UserIc size={16} /> <span className="hidden sm:inline">Entrar / Registar</span><span className="sm:hidden">Entrar</span>
           </Link>

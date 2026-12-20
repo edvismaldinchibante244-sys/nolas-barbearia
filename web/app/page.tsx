@@ -3,7 +3,7 @@ import { API_URL } from '../lib/api';
 import { PublicShell } from '../components/public-shell';
 import { Photo } from '../components/photo';
 import { Reveal } from '../components/reveal';
-import { Scissors, Razor, Crown, Star, Arrow, Diamond, Play, Phone, Whatsapp, User as UserIc } from '../components/icons';
+import { Scissors, Razor, Crown, Star, Arrow, Diamond, ImageIc, Phone, Whatsapp, User as UserIc } from '../components/icons';
 
 async function getJson(path: string) {
   try { const r = await fetch(`${API_URL}${path}`, { cache: 'no-store' }); return r.ok ? r.json() : []; }
@@ -58,23 +58,23 @@ export default async function Home() {
               </Link>
               <a href="#galeria" className="inline-flex items-center gap-3 text-cream/75 hover:text-goldHi transition group">
                 <span className="w-11 h-11 rounded-full border border-line grid place-items-center group-hover:border-gold/60 transition">
-                  <Play size={15} className="text-gold ml-0.5" />
+                  <ImageIc size={17} className="text-gold" />
                 </span>
-                <span className="text-sm">Ver Vídeo</span>
+                <span className="text-sm">Ver Galeria</span>
               </a>
             </div>
           </div>
 
           {/* mosaico */}
           <div className="reveal d2 grid grid-cols-3 grid-rows-2 gap-3 min-h-[380px]">
-            <div className="col-span-2 row-span-2 rounded-2xl overflow-hidden border border-line relative group">
-              <Photo src={fotos[0]?.url} alt="Royal Cut" className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-105"
+              <div className={`${fotos.length >= 3 ? 'col-span-2' : 'col-span-3'} row-span-2 rounded-2xl overflow-hidden border border-line relative group`}>
+              <Photo src={fotos[0]?.url || '/images/barber-hero.png'} alt="Barbeiro a preparar um corte na Royal Cut" className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-105"
                 fallback={<div className="text-center px-5"><Razor size={48} className="text-gold/55 mx-auto" /><div className="display text-base mt-3 text-cream/60">Royal Cut</div><div className="text-[10px] text-muted mt-1">Adicione fotos na Galeria</div></div>} />
               <div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent pointer-events-none" />
             </div>
-            {[fotos[1]?.url, fotos[2]?.url].map((u, i) => (
+            {fotos.length >= 3 && [fotos[1]?.url, fotos[2]?.url].map((u, i) => (
               <div key={i} className="rounded-2xl overflow-hidden border border-line group">
-                <Photo src={u} alt="" className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-110" fallback={<Diamond size={15} className="text-gold/25" />} />
+                <Photo src={u} alt={fotos[i + 1]?.caption || 'Detalhe de um corte realizado na Royal Cut'} className="w-full h-full object-cover transition-transform duration-[1.2s] group-hover:scale-110" fallback={<Diamond size={15} className="text-gold/25" />} />
               </div>
             ))}
           </div>

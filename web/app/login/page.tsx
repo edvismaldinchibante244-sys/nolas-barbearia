@@ -26,8 +26,6 @@ export default function LoginPage() {
     finally { setLoading(false); }
   }
 
-  const social = (nome: string) => () => setErr(`Entrar com ${nome} ainda não está disponível. Use o email e a senha.`);
-
   return (
     <main className="min-h-screen grid lg:grid-cols-2 gap-6 p-4 sm:p-6 max-w-6xl mx-auto items-center">
       <AuthAside title="Bem-vindo de volta." subtitle="Aceda à sua conta e marque o seu próximo atendimento na Royal Cut." />
@@ -54,20 +52,9 @@ export default function LoginPage() {
           {loading ? 'A entrar...' : <>Entrar <Arrow size={18} /></>}
         </button>
 
-        <div className="divider my-6"><span className="text-[11px] text-cream/35">ou continue com</span></div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          {[['Google', '#EA4335'], ['Facebook', '#1877F2'], ['Apple', '#FFFFFF']].map(([n, c]) => (
-            <button key={n} type="button" onClick={social(n)}
-              className="border border-line rounded-xl py-2.5 text-[12px] text-cream/70 hover:border-gold/40 hover:text-cream transition flex items-center justify-center gap-1.5">
-              <span className="w-2 h-2 rounded-full" style={{ background: c }} /> {n}
-            </button>
-          ))}
-        </div>
-
-        <p className="text-center text-sm text-cream/45 mt-6">Não tem conta? <Link href="/registar" className="text-gold hover:text-goldHi">Criar conta</Link></p>
+        <p className="text-center text-sm text-cream/55 mt-6">Ainda não tem conta? <Link href="/registar" className="text-gold hover:text-goldHi">Criar conta grátis</Link></p>
         <div className="divider mt-6"><Diamond size={9} className="text-gold/40" /></div>
-        <p className="text-center text-[11px] text-muted/50 mt-3">Teste: admin@royalcut.mz · 123456</p>
+        <p className="text-center text-[11px] text-cream/35 mt-3">A sua próxima visita está a poucos passos.</p>
       </form>
     </main>
   );
