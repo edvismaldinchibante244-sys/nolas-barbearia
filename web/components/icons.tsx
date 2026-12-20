@@ -7,6 +7,21 @@ export const Crown = ({ size = 20, className = '' }: P) => (
 export const Scissors = ({ size = 20, className = '' }: P) => (
   <svg {...s(size)} className={className}><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><path d="M8 8l12 8M8 16L20 8" /></svg>
 );
+export const Cog = ({ size = 20, className = '' }: P) => (
+  <svg {...s(size)} className={className}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg>
+);
+export const Report = ({ size = 20, className = '' }: P) => (
+  <svg {...s(size)} className={className}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 17v-4M12 17V9M16 17v-6" /></svg>
+);
+export const Pencil = ({ size = 20, className = '' }: P) => (
+  <svg {...s(size)} className={className}><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M14 6l4 4" /></svg>
+);
+export const Plus = ({ size = 20, className = '' }: P) => (
+  <svg {...s(size)} className={className}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const Close = ({ size = 20, className = '' }: P) => (
+  <svg {...s(size)} className={className}><path d="M6 6l12 12M18 6L6 18" /></svg>
+);
 export const Razor = ({ size = 20, className = '' }: P) => (
   <svg {...s(size)} className={className}><path d="M4 4l9 9" /><path d="M13 13l6 6a2 2 0 01-3 3l-6-6" /><rect x="2" y="2" width="4" height="4" rx="1" /></svg>
 );

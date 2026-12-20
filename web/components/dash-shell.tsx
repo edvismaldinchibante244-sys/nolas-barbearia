@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { getUser, logout } from '../lib/auth';
 import type { User } from '@royal-cut/types';
 import { Logo } from './logo';
-import { Chart, Users, Scissors, Wallet, Box, Star, Crown, Logout, User as UserIc } from './icons';
+import { Chart, Users, Scissors, Wallet, Box, Star, Crown, Logout, User as UserIc, Report, Cog } from './icons';
 
 const nav = [
   { t: 'Dashboard', href: '/dashboard', Ic: Chart },
@@ -16,6 +16,8 @@ const nav = [
   { t: 'Stock', href: '/dashboard/stock', Ic: Box },
   { t: 'Promoções', href: '/dashboard/promocoes', Ic: Star },
   { t: 'Galeria', href: '/dashboard/galeria', Ic: Scissors },
+  { t: 'Relatórios', href: '/dashboard/relatorios', Ic: Report },
+  { t: 'Configurações', href: '/dashboard/configuracoes', Ic: Cog },
 ];
 
 export function DashShell({ children }: { children: React.ReactNode }) {

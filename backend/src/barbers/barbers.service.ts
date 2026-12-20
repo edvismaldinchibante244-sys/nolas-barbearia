@@ -18,7 +18,19 @@ export class BarbersService {
     });
   }
   update(id: string, data: any) {
-    const { commissionPct, title, specialty, active, rating } = data;
-    return this.prisma.barber.update({ where: { id }, data: { commissionPct: commissionPct !== undefined ? Number(commissionPct) : undefined, title, specialty, active } });
+    const { commissionPct, title, specialty, active, name, phone, avatarUrl } = data;
+    const user: Record<string, any> = {};
+    if (typeof name === 'string' && name.trim()) user.name = name.trim();
+    if (typeof phone === 'string' && phone.trim()) user.phone = phone.trim();
+    if (typeof avatarUrl === 'string') user.avatarUrl = avatarUrl || null;
+    return this.prisma.barber.update({
+      where: { id },
+      data: {
+        commissionPct: commissionPct !== undefined ? Number(commissionPct) : undefined,
+        title, specialty,
+        active: typeof active === 'boolean' ? active : undefined,
+        ...(Object.keys(user).length ? { user: { update: user } } : {}),
+      },
+    });
   }
 }

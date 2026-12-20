@@ -47,8 +47,7 @@ export default function LoginPage() {
 
         <div className="flex items-center justify-between mt-4">
           <Check on={remember} onClick={() => setRemember(!remember)}>Lembrar-me</Check>
-          <button type="button" onClick={() => setErr('Recuperação de senha em breve. Peça ao administrador para a repor.')}
-            className="text-[12px] text-gold hover:text-goldHi">Esqueceu a senha?</button>
+          <Link href="/recuperar-senha" className="text-[12px] text-gold hover:text-goldHi">Esqueceu a senha?</Link>
         </div>
 
         <button disabled={loading} className="btn-gold w-full inline-flex items-center justify-center gap-2 mt-6 disabled:opacity-60">
