@@ -152,7 +152,7 @@ export default function Barbeiros() {
           </Grupo>
           <Grupo titulo="Contacto e acesso" texto={aberto === 'novo' ? 'Entra com o email. No fim aparece a senha para lhe dar.' : undefined}>
             <PhoneField icon={Phone} label="Telefone" value={f.phone} onChange={set('phone')} code={code} onCode={setCode} />
-            <Field icon={Mail} label="Email" type="email" value={f.email} onChange={aberto === 'novo' ? set('email') : undefined} placeholder="nome@bsnnolas.mz" hint={aberto === 'novo' ? 'É com este email que o barbeiro entra.' : 'O email de acesso não pode ser alterado aqui.'} />
+            <Field icon={Mail} label="Email" type="email" value={f.email} onChange={set('email')} placeholder="nome@bsnnolas.mz" hint={aberto === 'novo' ? 'É com este email que o barbeiro entra.' : 'É com este email que o barbeiro entra. Mudar aqui muda o acesso dele.'} />
           </Grupo>
           <Grupo titulo="Comissão" texto="A parte de cada atendimento que fica para o barbeiro.">
             <ValorField unidade="%" label="Comissão (%)" value={f.commissionPct} onChange={set('commissionPct')} hint={`Num serviço de 1 000 MT, recebe ${mt(pct * 10)}.`} />

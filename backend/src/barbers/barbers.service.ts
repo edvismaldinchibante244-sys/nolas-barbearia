@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { CUSTO, senhaInicial } from '../seguranca/senhas';
@@ -26,10 +26,15 @@ export class BarbersService {
     return { ...novo, senhaInicial: inicial };
   }
   async update(id: string, data: any) {
-    const { commissionPct, title, specialty, active, name, phone, avatarUrl } = data;
+    const { commissionPct, title, specialty, active, name, phone, email, avatarUrl } = data;
     const user: Record<string, any> = {};
     if (typeof name === 'string' && name.trim()) user.name = name.trim();
     if (typeof phone === 'string' && phone.trim()) user.phone = phone.trim();
+    if (typeof email === 'string' && email.trim()) {
+      const e = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new BadRequestException('Email inválido');
+      user.email = e;
+    }
     if (typeof avatarUrl === 'string') user.avatarUrl = avatarUrl || null;
     try {
       return await this.prisma.barber.update({
