@@ -1,215 +1,141 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api } from '../../lib/api';
-import { DashShell } from '../../components/dash-shell';
-import { Photo } from '../../components/photo';
 import type { DashboardStats } from '@royal-cut/types';
-import { Chart, Calendar, Users, Wallet, Box, Scissors, Star, User as UserIc, Arrow, Crown, Diamond } from '../../components/icons';
-import { AreaChart, Donut, Spark } from '../../components/charts';
+import { useData } from '../../lib/use-data';
+import { getUser } from '../../lib/auth';
+import { useAgora } from '../../lib/agenda';
+import { dataCurta, dataLonga, estadoHorario, maiuscula, mt } from '../../lib/format';
+import { Cadeiras } from '../../components/cadeiras';
+import { DashShell, STOCK_BAIXO } from '../../components/dash-shell';
+import { DayBoard, useAgendaEquipa } from '../../components/day-board';
+import { Guilhoche } from '../../components/guilhoche';
+import { Barras, Colunas, COR } from '../../components/charts';
+import { Avatar, DataState, Empty, LoadError, More, Page, Panel } from '../../components/ui';
+import { Arrow, Box, Calendar, Chart, CheckCircle, Clock, Crown, Images, Phone, Plus, Scissors, Users, UserTie, Wallet, type IconType } from '../../components/icons';
 
-const empty: DashboardStats = { clients: 0, barbers: 0, services: 0, bookings: 0, revenueMt: 0, expensesMt: 0, commissionsMt: 0, profitMt: 0, productsInStock: 0 };
-
-
-
+const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export default function Dashboard() {
-  const [s, setS] = useState<DashboardStats>(empty);
-  const [barbers, setBarbers] = useState<any[]>([]);
-  const [services, setServices] = useState<any[]>([]);
-  const [clients, setClients] = useState<any[]>([]);
-  const [rev, setRev] = useState<{ labels: string[]; values: number[]; hasData: boolean }>({ labels: [], values: [], hasData: false });
-  const [top, setTop] = useState<{ items: { name: string; count: number; pct: number }[]; hasData: boolean }>({ items: [], hasData: false });
+  const st = useData<DashboardStats>('/stats/dashboard');
+  const rev = useData<{ labels: string[]; values: number[]; hasData: boolean }>('/stats/revenue');
+  const top = useData<any[]>('/stats/top-services', (d) => d.items);
+  const barbers = useData<any[]>('/barbers');
+  const clients = useData<any[]>('/users', (d) => d.filter((u: any) => u.role === 'CLIENT').slice(0, 5));
+  const services = useData<any[]>('/services'); const products = useData<any[]>('/products'); const gallery = useData<any[]>('/gallery');
+  const agenda = useAgendaEquipa(barbers.data); const agora = useAgora();
+  const [dia, setDia] = useState<Date | null>(null); const [aberta, setAberta] = useState<any | null>(null);
+  const [ola, setOla] = useState({ s: 'Painel', d: '' });
   useEffect(() => {
-    api.get('/stats/dashboard').then((r) => setS(r.data)).catch(() => {});
-    api.get('/barbers').then((r) => setBarbers(r.data)).catch(() => {});
-    api.get('/services').then((r) => setServices(r.data)).catch(() => {});
-    api.get('/users').then((r) => setClients(r.data.filter((u: any) => u.role === 'CLIENT').slice(0, 5))).catch(() => {});
-    api.get('/stats/revenue').then((r) => setRev(r.data)).catch(() => {});
-    api.get('/stats/top-services').then((r) => setTop(r.data)).catch(() => {});
+    const h = new Date().getHours(); const nome = getUser()?.name?.split(' ')[0];
+    setDia(new Date());
+    setOla({ s: `${h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite'}${nome ? `, ${nome}` : ''}`, d: maiuscula(dataLonga(new Date())) });
   }, []);
-  const mt = (n: number) => `${n.toLocaleString('pt-PT')} MT`;
-  const greeting = useMemo(() => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite'; }, []);
-  const today = new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const kpis = [
-    { t: 'Receita Total', v: mt(s.revenueMt), Ic: Chart, color: '#3FBF7F', bg: 'rgba(63,191,127,.14)', spark: [3, 5, 4, 6, 7, 6, 9] },
-    { t: 'Marcações', v: String(s.bookings), Ic: Calendar, color: '#5B9BE0', bg: 'rgba(91,155,224,.14)', spark: [4, 4, 6, 5, 7, 8, 8] },
-    { t: 'Clientes', v: String(s.clients), Ic: Users, color: '#B07BE0', bg: 'rgba(176,123,224,.14)', spark: [2, 3, 3, 5, 6, 7, 9] },
-    { t: 'Lucro Líquido', v: mt(s.profitMt), Ic: Wallet, color: '#D4AF37', bg: 'rgba(212,175,55,.14)', spark: [3, 4, 5, 5, 6, 8, 9] },
+  const s = st.data;
+  const mes = rev.data?.values.at(-1) ?? 0, antes = rev.data?.values.at(-2) ?? 0; const m = dia?.getMonth() ?? 0;
+  const conta = [
+    { t: 'Receita', v: s?.revenueMt || 0, sinal: '' }, { t: 'Despesas', v: s?.expensesMt || 0, sinal: '−' }, { t: 'Comissões', v: s?.commissionsMt || 0, sinal: '−' },
   ];
-  const TONS = ['#F6DF9B', '#D4AF37', '#B8942B', '#8A6D1A', '#6B550F'];
-  const donut = top.items.map((it, i) => ({ label: it.name, value: it.pct, color: TONS[i % TONS.length] }));
+  const equipa = (barbers.data || []).filter((b) => b.active !== false);
+  const casa = agenda.horario && Object.keys(agenda.horario).length ? estadoHorario(agenda.horario) : null;
+  const verDia = (d: string) => { setDia(new Date(d)); document.getElementById('agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+  // só o que os dados mostram que falta fazer; o que não carregou não conta como falta
+  const hoje0 = dia ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : 0;
+  const marc = Object.values(agenda.todas || {}).flat().sort((a, b) => a.date.localeCompare(b.date));
+  const atrasadas = marc.filter((b) => new Date(b.date).getTime() < hoje0 && !['DONE', 'CANCELLED'].includes(b.status));
+  const pendentes = marc.filter((b) => b.status === 'PENDING' && new Date(b.date).getTime() >= hoje0);
+  const semFoto = (services.data || []).filter((x) => !x.imageUrl).length; const cfg = agenda.cfg;
+  const acabar = (products.data || []).filter((p: any) => p.trackStock && p.quantity <= STOCK_BAIXO).length;
+  const tarefas: { Ic: IconType; t: string; d: string; href?: string; fazer?: () => void }[] = [
+    ...(atrasadas.length ? [{ Ic: Clock, t: plural(atrasadas.length, 'atendimento por fechar', 'atendimentos por fechar'), d: 'De dias anteriores. Conclua para contar na receita.', fazer: () => verDia(atrasadas[0].date) }] : []),
+    ...(pendentes.length ? [{ Ic: Calendar, t: plural(pendentes.length, 'marcação por confirmar', 'marcações por confirmar'), d: 'Abra a marcação no dia e confirme.', fazer: () => verDia(pendentes[0].date) }] : []),
+    ...(acabar ? [{ Ic: Box, t: plural(acabar, 'produto a acabar', 'produtos a acabar'), d: 'Veja o que falta repor no stock.', href: '/dashboard/stock' }] : []),
+    ...(cfg && !cfg.falhou && !cfg.phone && !cfg.whatsapp ? [{ Ic: Phone, t: 'Faltam os contactos', d: 'Sem telefone nem WhatsApp, o cliente não consegue ligar.', href: '/dashboard/configuracoes' }] : []),
+    ...(semFoto ? [{ Ic: Scissors, t: plural(semFoto, 'serviço sem foto', 'serviços sem foto'), d: 'As fotos aparecem na página inicial.', href: '/dashboard/servicos' }] : []),
+    ...(gallery.data && !gallery.data.length ? [{ Ic: Images, t: 'A galeria está vazia', d: 'Mostre os seus cortes a quem visita o site.', href: '/dashboard/galeria' }] : []),
+  ];
+  const aVer = !!agenda.todas && !!cfg && !services.loading && !products.loading && !gallery.loading;
+  const totais: [string, React.ReactNode][] = [['marcações', s?.bookings], ['clientes', s?.clients], ['em stock', s?.productsInStock]];
 
   return (
     <DashShell>
-      <div className="p-4 sm:p-6 md:p-8 mx-auto max-w-7xl mx-auto">
-        {/* Saudação + Ações Rápidas */}
-        <div className="grid lg:grid-cols-[1.65fr_1fr] gap-4">
-          <div className="frame surface shadow-soft relative overflow-hidden p-7 flex flex-col justify-between min-h-[190px]">
-            <div className="absolute -right-10 -top-16 w-72 h-72 bg-gold/10 blur-3xl rounded-full" />
-            <div className="relative">
-              <div className="text-[11px] tracking-[.25em] text-gold/80 uppercase">Royal Cut Barbershop · {today}</div>
-              <h1 className="font-display text-3xl sm:text-4xl mt-2 leading-tight">
-                {greeting}, <span className="gold-text">Administrador</span> <Crown size={24} className="text-gold inline" />
-              </h1>
-              <p className="text-cream/55 text-sm mt-2 max-w-md">Estilo. Confiança. Elegância. Aqui está o resumo completo do seu negócio hoje.</p>
-            </div>
-            <div className="relative flex flex-wrap gap-3 mt-5">
-              <Link href="/dashboard/servicos" className="btn-gold !py-2.5 text-sm inline-flex items-center gap-2">Ver Serviços <Arrow size={15} /></Link>
-              <Link href="/dashboard/financeiro" className="btn-ghost !py-2.5 text-sm inline-flex items-center gap-2"><Wallet size={15} /> Registar pagamento</Link>
-            </div>
+      <Page largo>
+        <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-cream/70">{ola.d || '\u00a0'}{casa && <span className="flex items-center gap-2 text-goldHi"><span aria-hidden className={`h-2 w-2 rounded-full ${casa.aberto ? 'bg-ok' : 'bg-gold/50'}`} />{casa.texto}</span>}</p>
+            <h1 className="display mt-3 text-balance text-[clamp(2.5rem,5.4vw,5rem)] font-medium leading-[.98]">{ola.s}</h1>
           </div>
+          {st.error && !s ? <button type="button" onClick={st.reload} className="btn-ghost btn-sm">Voltar a carregar os totais</button> : <dl className="flex gap-9 sm:gap-12">{totais.map(([t, v]) => <div key={t} className="flex flex-col-reverse"><dt className="mt-1.5 text-[13px] text-muted">{t}</dt><dd className="fig text-[2.1rem] font-semibold leading-none tracking-tight">{s ? v : '—'}</dd></div>)}</dl>}
+        </header>
 
-          <div className="surface p-5 flex flex-col justify-between">
-            <div className="font-display text-base flex items-center gap-2 mb-3">
-              <Star size={16} className="text-gold" /> Ações Rápidas
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { label: 'Serviços', Ic: Scissors, href: '/dashboard/servicos' },
-                { label: 'Clientes', Ic: Users, href: '/dashboard/clientes' },
-                { label: 'Barbeiros', Ic: UserIc, href: '/dashboard/barbeiros' },
-                { label: 'Financeiro', Ic: Wallet, href: '/dashboard/financeiro' },
-                { label: 'Stock', Ic: Box, href: '/dashboard/stock' },
-                { label: 'Promoções', Ic: Star, href: '/dashboard/promocoes' },
-              ].map((act) => (
-                <Link
-                  key={act.label}
-                  href={act.href}
-                  className="rounded-xl bg-white/[0.03] border border-line hover:border-gold/40 p-3 flex flex-col items-center justify-center gap-1.5 text-center transition"
-                >
-                  <act.Ic size={17} className="text-gold" />
-                  <span className="text-[11px] text-cream/80">{act.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* KPIs com sparkline */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-          {kpis.map((k) => (
-            <div key={k.t} className="surface p-5 hover:-translate-y-0.5 transition">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl grid place-items-center" style={{ background: k.bg, color: k.color, boxShadow: `inset 0 0 0 1px ${k.color}33` }}><k.Ic size={22} /></div>
-                <div className="w-20" style={{ color: k.color }}><Spark data={k.spark} color={k.color} /></div>
+        <div className="mt-10 grid gap-10 xl:grid-cols-[minmax(340px,.82fr)_1.9fr] xl:gap-12">
+          <section aria-label="Receita do mês" className="group relative isolate flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[28px] bg-gold p-7 text-ink sm:p-9">
+            <Guilhoche className="-z-10 !text-ink" cx={330} cy={64} rx={150} ry={62} n={44} viewBox="0 0 400 420" opacity={0.42} />
+            <h2 className="text-[15px] font-semibold">Receita de {MES[m]}</h2>
+            <div>
+              <p className="fig text-[clamp(3rem,5.6vw,4.9rem)] font-bold leading-[.9] tracking-tighter xl:text-[clamp(3rem,4.4vw,4.6rem)]">{rev.loading ? '—' : rev.error ? 'Sem ligação' : <>{mes.toLocaleString('pt-PT')} <span className="text-[.42em] tracking-tight">MT</span></>}</p>
+              <p className="mt-4 text-[15px] leading-relaxed">{rev.error ? 'Não foi possível ler a receita.' : <>{!!antes && <span className="block">Em {MES[(m + 11) % 12]}: {mt(antes)}</span>}<span className="block">Desde o início: {mt(s?.revenueMt)}</span></>}</p>
+              <div className="mt-7 flex flex-wrap gap-2.5">
+                <Link href="/dashboard/financeiro?novo=pagamento" className="btn bg-ink text-goldHi hover:bg-cardHi"><Wallet size={14} /> Registar pagamento</Link>
+                <Link href="/dashboard/servicos?novo=1" className="btn border border-ink/45 hover:border-ink hover:bg-ink/10"><Plus size={13} /> Novo serviço</Link>
               </div>
-              <div className="text-xs text-cream/50 mt-4">{k.t}</div>
-              <div className="font-display text-2xl mt-0.5">{k.v}</div>
             </div>
-          ))}
+          </section>
+          <section aria-labelledby="cadeiras" className="min-w-0">
+            <div className="mb-5 flex items-center justify-between gap-4"><h2 id="cadeiras" className="display text-[1.7rem] font-medium">Nas cadeiras agora</h2><More href="/dashboard/barbeiros">Gerir equipa</More></div>
+            <DataState q={barbers} what="a equipa" rows={3} empty={<Empty icon={UserTie} title="Sem barbeiros" action={<Link href="/dashboard/barbeiros?novo=1" className="btn-ghost btn-sm">Adicionar barbeiro</Link>} />}>
+              {agenda.falhou && !agenda.todas ? <LoadError onRetry={agenda.ler} what="as marcações" /> : agenda.todas && agenda.cfg && agora !== null ? <Cadeiras barbeiros={equipa} todas={agenda.todas} horario={agenda.horario} agora={agora} onAbrir={setAberta} /> : <div className="skeleton h-[320px] rounded-[28px]" />}
+            </DataState>
+          </section>
         </div>
 
-        {/* Gráficos */}
-        <div className="grid lg:grid-cols-[1.5fr_1fr] gap-4 mt-4">
-          <div className="surface p-6">
-            <div className="flex items-center justify-between mb-2"><div className="font-display text-xl">Evolução das Receitas</div><span className="text-gold text-sm inline-flex items-center gap-1 hover:text-goldHi cursor-default">Detalhes <Arrow size={14} /></span></div>
-            {rev.hasData ? (<>
-              <AreaChart values={rev.values} labels={rev.labels} />
-              <p className="text-[10px] text-muted/50 mt-3">Receita real dos últimos 12 meses, a partir dos pagamentos registados.</p>
-            </>) : (
-              <div className="h-52 grid place-items-center text-center">
-                <div>
-                  <Chart size={30} className="text-gold/30 mx-auto" />
-                  <p className="text-cream/45 text-sm mt-3">Ainda sem pagamentos registados</p>
-                  <Link href="/dashboard/financeiro" className="text-gold text-xs hover:text-goldHi inline-flex items-center gap-1 mt-2">Registar o primeiro <Arrow size={13} /></Link>
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="surface p-6">
-            <div className="font-display text-xl mb-6">Serviços Mais Procurados</div>
-            {top.hasData ? <Donut segments={donut} total={top.items.reduce((a, b) => a + b.count, 0)} /> : (
-              <div className="h-36 grid place-items-center text-center">
-                <div>
-                  <Scissors size={26} className="text-gold/30 mx-auto" />
-                  <p className="text-cream/45 text-sm mt-2">Sem marcações ainda</p>
-                  <p className="text-cream/25 text-xs mt-0.5">O gráfico enche-se com as marcações reais</p>
-                </div>
-              </div>
-            )}
-            <div className="divider my-6"><Diamond size={10} className="text-gold/50" /></div>
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-xl bg-white/5 p-3"><div className="font-display text-xl gold-text">{s.services}</div><div className="text-xs text-muted">Serviços</div></div>
-              <div className="rounded-xl bg-white/5 p-3"><div className="font-display text-xl gold-text">{s.barbers}</div><div className="text-xs text-muted">Barbeiros</div></div>
-            </div>
-          </div>
+        <div id="agenda" className="mt-14 scroll-mt-24"><DayBoard barbers={barbers} reloadBarbers={barbers.reload} agenda={agenda} dia={dia} setDia={setDia} aberta={aberta} setAberta={setAberta} onChanged={() => { st.reload(); rev.reload(); top.reload(); }} /></div>
+
+        <section aria-labelledby="fazer" className="mt-14">
+          <h2 id="fazer" className="display text-[1.7rem] font-medium sm:text-[2.1rem]">Precisa de si</h2>
+          {!aVer ? <div className="skeleton mt-6 h-28 rounded-2xl" /> : !tarefas.length ? <p className="mt-5 flex items-center gap-3 text-cream/80"><CheckCircle size={17} className="text-ok" />Tudo em dia. Não há nada à sua espera.</p> : (
+            <ul className="mt-6 grid border-t border-gold/40 md:grid-cols-2 md:gap-x-12">{tarefas.map(({ Ic, t, d, href, fazer }) => {
+              const c = <><Ic size={20} className="shrink-0 text-gold" /><span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold transition-colors group-hover:text-goldHi">{t}</span><span className="mt-1 block text-sm text-muted">{d}</span></span><Arrow size={14} className="shrink-0 text-gold transition-transform duration-500 ease-expo group-hover:translate-x-1.5" /></>;
+              const cl = 'group flex min-h-[88px] w-full items-center gap-5 border-b border-line py-5 text-left';
+              return <li key={t}>{href ? <Link href={href} className={cl}>{c}</Link> : <button type="button" onClick={fazer} className={cl}>{c}</button>}</li>; })}</ul>
+          )}
+        </section>
+
+        <div className="mt-14 grid gap-5 xl:grid-cols-[1.75fr_1fr]">
+          <Panel title="Receita por mês" action={<More href="/dashboard/relatorios">Relatórios <Arrow size={11} /></More>}>
+            {rev.loading ? <div className="skeleton h-[330px]" /> : rev.error ? <LoadError onRetry={rev.reload} what="a receita" />
+              : rev.data?.hasData ? <Colunas height={300} series={[{ k: 'r', nome: 'Receita', cor: COR.entrou, grupo: 0 }]} pontos={rev.data.values.map((v, i) => ({ curto: rev.data!.labels[i], nome: `${rev.data!.labels[i]}${i === rev.data!.values.length - 1 ? ', mês atual' : ''}`, v: { r: v } }))} />
+              : <Empty icon={Chart} title="Ainda não há pagamentos" action={<Link href="/dashboard/financeiro?novo=pagamento" className="btn-ghost btn-sm">Registar o primeiro</Link>}>Cada atendimento concluído ou pagamento registado aparece aqui.</Empty>}
+          </Panel>
+
+          <section className="cartao flex flex-col rounded-2xl border border-gold/35 p-8 sm:p-10">
+            <h2 className="display text-[1.7rem] font-medium">Resultado</h2>
+            <dl className="mt-6 flex-1 text-sm">
+              {conta.map((c) => <div key={c.t} className="flex justify-between gap-4 border-b border-dotted border-gold/40 py-4"><dt className="text-cream/75">{c.t}</dt><dd className="num font-medium">{c.v ? c.sinal : ''} {mt(c.v)}</dd></div>)}
+            </dl>
+            <div className="mt-8"><p className="text-sm text-cream/75">Lucro líquido</p>
+              <p className={`fig mt-2 text-[clamp(2.2rem,3.6vw,3.2rem)] font-semibold leading-none tracking-tight ${(s?.profitMt || 0) < 0 ? 'text-bad' : 'text-goldHi'}`}>{st.loading ? '—' : mt(s?.profitMt)}</p></div>
+          </section>
         </div>
 
-        {/* Equipa + Clientes recentes */}
-        <div className="grid lg:grid-cols-2 gap-4 mt-4">
-          <div className="surface p-6">
-            <div className="flex items-center justify-between mb-4"><div className="font-display text-xl">A Nossa Equipa</div><Link href="/dashboard/barbeiros" className="text-gold text-sm inline-flex items-center gap-1">Gerir <Arrow size={14} /></Link></div>
-            <div className="space-y-3">
-              {barbers.map((b) => (
-                <div key={b.id} className="flex items-center gap-3 rounded-xl hover:bg-white/5 p-2 -m-2 transition">
-                  <div className="w-11 h-11 rounded-full overflow-hidden border border-gold/20 bg-gold/10 grid place-items-center text-gold"><Photo src={b.user?.avatarUrl} alt={b.user?.name} className="w-11 h-11 object-cover" fallback={<UserIc size={18} />} /></div>
-                  <div className="flex-1"><div className="text-sm font-medium">{b.user?.name}</div><div className="text-xs text-muted">{b.specialty || b.title} · {b.commissionPct}%</div></div>
-                  <div className="text-gold text-sm inline-flex items-center gap-1"><Star size={13} /> {b.rating?.toFixed(1)}</div>
-                </div>
-              ))}
-              {barbers.length === 0 && <div className="text-cream/40 text-sm">Sem barbeiros.</div>}
-            </div>
-          </div>
-          <div className="surface p-6">
-            <div className="flex items-center justify-between mb-4"><div className="font-display text-xl">Clientes Recentes</div><Link href="/dashboard/clientes" className="text-gold text-sm inline-flex items-center gap-1">Ver todos <Arrow size={14} /></Link></div>
-            <div className="space-y-3">
-              {clients.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 rounded-xl hover:bg-white/5 p-2 -m-2 transition">
-                  <div className="w-11 h-11 rounded-full bg-gold/10 border border-gold/20 grid place-items-center text-gold font-display">{c.name?.[0]}</div>
-                  <div className="flex-1"><div className="text-sm font-medium flex items-center gap-1">{c.name} {c.isVip && <Crown size={12} className="text-gold" />}</div><div className="text-xs text-muted">{c.phone}</div></div>
-                  <div className="text-xs text-muted">{new Date(c.createdAt).toLocaleDateString('pt-PT')}</div>
-                </div>
-              ))}
-              {clients.length === 0 && <div className="text-cream/40 text-sm">Sem clientes ainda.</div>}
-            </div>
-          </div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <Panel title="Serviços mais procurados" action={<More href="/dashboard/servicos">Gerir</More>}>
+            <DataState q={top} what="os serviços" rows={3} empty={<Empty icon={Scissors} title="Sem marcações ainda">A lista ordena-se com as marcações reais.</Empty>}><Barras itens={(top.data || []).map((x: any) => ({ id: x.name, nome: x.name, n: x.count, nota: `${x.pct}%` }))} valor={(n) => plural(n, 'marcação', 'marcações').replace('marcações', 'marc.').replace('marcação', 'marc.')} /></DataState>
+          </Panel>
+          <Panel title="Clientes recentes" action={<More href="/dashboard/clientes">Ver todos</More>}>
+            <DataState q={clients} what="os clientes" rows={3} empty={<Empty icon={Users} title="Sem clientes ainda" />}>
+              <ul className="divide-y divide-line">{clients.data?.map((c) => (
+                <li key={c.id} className="flex items-center gap-3.5 py-3"><Avatar name={c.name} src={c.avatarUrl} />
+                  <div className="min-w-0 flex-1"><p className="flex items-center gap-2 text-sm font-medium"><span className="truncate">{c.name}</span>{c.isVip && <Crown size={11} className="text-gold" />}</p><p className="num mt-0.5 text-xs text-muted">{c.phone}</p></div>
+                  <span className="text-xs text-muted">{dataCurta(c.createdAt)}</span></li>
+              ))}</ul>
+            </DataState>
+          </Panel>
         </div>
-
-        {/* Nossos Serviços + Programa de Fidelidade */}
-        <div className="grid lg:grid-cols-[1.65fr_1fr] gap-4 mt-4 mb-4">
-          <div className="surface p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="font-display text-xl flex items-center gap-2"><Scissors size={18} className="text-gold" /> Nossos Serviços</div>
-              <Link href="/dashboard/servicos" className="text-gold text-sm inline-flex items-center gap-1">Ver Todos <Arrow size={14} /></Link>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {services.slice(0, 4).map((sv) => (
-                <div key={sv.id} className="rounded-xl bg-white/[0.03] border border-line p-3">
-                  <div className="w-full h-20 rounded-lg bg-gold/10 border border-gold/20 overflow-hidden grid place-items-center text-gold mb-2">
-                    <Photo src={sv.imageUrl} alt={sv.name} className="w-full h-full object-cover" fallback={<Scissors size={20} />} />
-                  </div>
-                  <div className="text-xs font-medium truncate">{sv.name}</div>
-                  <div className="font-display text-sm gold-text mt-0.5">{sv.priceMt} MT</div>
-                </div>
-              ))}
-              {services.length === 0 && <div className="col-span-4 text-cream/40 text-sm">Sem serviços registados.</div>}
-            </div>
-          </div>
-
-          <div className="frame surface p-6 flex flex-col justify-center">
-            <div className="flex items-center gap-2 font-display text-xl text-gold">
-              <Crown size={20} /> Programa de Fidelidade
-            </div>
-            <p className="text-cream/60 text-xs mt-2">
-              Recompense os clientes frequentes com pontos e promoções exclusivas na Royal Cut.
-            </p>
-            <div className="mt-4">
-              <Link href="/dashboard/promocoes" className="btn-gold !py-2 !px-4 text-xs inline-flex items-center gap-1.5">
-                Gerir Promoções <Arrow size={13} />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Métricas finais */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 mb-4">
-          {[[Box, 'Produtos em Stock', `${s.productsInStock} itens`, '#5B9BE0'], [Wallet, 'Despesas do Mês', mt(s.expensesMt), '#E06A5A'], [Scissors, 'Comissões', mt(s.commissionsMt), '#D4AF37']].map(([Ic, t, v, col]: any, i) => (
-            <div key={i} className="surface p-5 flex items-center gap-4"><div className="w-11 h-11 rounded-xl grid place-items-center" style={{ background: `${col}22`, color: col }}><Ic size={18} /></div><div><div className="text-xs text-cream/50">{t}</div><div className="font-display text-lg">{v}</div></div></div>
-          ))}
-        </div>
-      </div>
+      </Page>
     </DashShell>
   );
 }

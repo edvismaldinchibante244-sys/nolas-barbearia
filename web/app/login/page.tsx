@@ -1,61 +1,48 @@
 'use client';
-import { useState } from 'react';
+import { indo } from '../../lib/sinal';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '../../lib/api';
-import { saveSession } from '../../lib/auth';
-import { AuthAside } from '../../components/auth-aside';
-import { Field, PasswordField, Check } from '../../components/form';
-import { Mail, Lock, Arrow, Crown, Diamond } from '../../components/icons';
+import { destino, saveSession } from '../../lib/auth';
+import { erroApi } from '../../lib/format';
+import { AuthLayout, BOTAO_ENTRADA } from '../../components/auth-aside';
+import { Check, Field, PasswordField } from '../../components/form';
+import { Busy, Notice } from '../../components/ui';
+import { Arrow, Lock, Mail } from '../../components/icons';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [identifier, setId] = useState('');
-  const [password, setPwd] = useState('');
+  const [identifier, setId] = useState(''); const [password, setPwd] = useState('');
   const [remember, setRemember] = useState(true);
-  const [err, setErr] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState(''); const [info, setInfo] = useState(''); const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('reset')) setInfo('Senha alterada. Já pode entrar com a nova.');
+    try { setId(localStorage.getItem('rc:identificador') || ''); } catch {}
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
-    e.preventDefault(); setErr(''); setLoading(true);
+    e.preventDefault(); setErr('');
+    if (!identifier.trim() || !password) return setErr('Preencha o email ou telefone e a senha.');
+    setLoading(true);
     try {
-      const { data } = await api.post('/auth/login', { identifier, password });
+      const { data } = await api.post('/auth/login', { identifier: identifier.trim(), password });
       saveSession(data.accessToken, data.user);
-      router.push(data.user.role === 'OWNER' ? '/dashboard' : data.user.role === 'BARBER' ? '/barbeiro' : '/cliente');
-    } catch (e: any) { setErr(e?.response?.data?.message || 'Credenciais inválidas'); }
-    finally { setLoading(false); }
+      try { remember ? localStorage.setItem('rc:identificador', identifier.trim()) : localStorage.removeItem('rc:identificador'); } catch {}
+      indo(); router.push(data.trocarSenha ? '/trocar-senha' : destino(data.user.role));
+    } catch (e: any) { setErr(e?.response ? erroApi(e, 'Email ou senha incorretos.') : 'Sem ligação ao servidor. Confirme que a API está ligada.'); setLoading(false); }
   }
-
   return (
-    <main className="min-h-screen grid lg:grid-cols-2 gap-6 p-4 sm:p-6 max-w-6xl mx-auto items-center">
-      <AuthAside title="Bem-vindo de volta." subtitle="Aceda à sua conta e marque o seu próximo atendimento na Royal Cut." />
-      <form onSubmit={onSubmit} className="surface p-6 sm:p-8">
-        <div className="text-center mb-7">
-          <Crown size={26} className="text-gold mx-auto" />
-          <h1 className="display text-2xl mt-2">Entrar no Sistema</h1>
-          <p className="text-cream/45 text-sm mt-1">Acesse a sua conta</p>
-        </div>
-
-        {err && <div className="bg-bad/10 text-bad text-sm rounded-xl p-3 mb-4 border border-bad/20">{err}</div>}
-
-        <div className="space-y-3">
-          <Field icon={Mail} label="Email ou Telefone" value={identifier} onChange={setId} placeholder="admin@royalcut.mz" />
-          <PasswordField icon={Lock} label="Senha" value={password} onChange={setPwd} placeholder="a sua senha" />
-        </div>
-
-        <div className="flex items-center justify-between mt-4">
-          <Check on={remember} onClick={() => setRemember(!remember)}>Lembrar-me</Check>
-          <Link href="/recuperar-senha" className="text-[12px] text-gold hover:text-goldHi">Esqueceu a senha?</Link>
-        </div>
-
-        <button disabled={loading} className="btn-gold w-full inline-flex items-center justify-center gap-2 mt-6 disabled:opacity-60">
-          {loading ? 'A entrar...' : <>Entrar <Arrow size={18} /></>}
-        </button>
-
-        <p className="text-center text-sm text-cream/55 mt-6">Ainda não tem conta? <Link href="/registar" className="text-gold hover:text-goldHi">Criar conta grátis</Link></p>
-        <div className="divider mt-6"><Diamond size={9} className="text-gold/40" /></div>
-        <p className="text-center text-[11px] text-cream/35 mt-3">A sua próxima visita está a poucos passos.</p>
+    <AuthLayout title="O seu lugar está guardado." subtitle="Marque, reagende e acompanhe os seus atendimentos num só sítio." heading="Entrar" text="Use o email ou o telefone da sua conta.">
+      <form onSubmit={onSubmit} noValidate className="ficha space-y-6">
+        {info && <Notice tone="ok">{info}</Notice>}{err && <Notice tone="bad">{err}</Notice>}
+        <Field icon={Mail} label="Email ou telefone" value={identifier} onChange={setId} autoComplete="username" />
+        <PasswordField icon={Lock} label="Senha" value={password} onChange={setPwd} autoComplete="current-password" />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3 pt-1"><Check on={remember} onClick={() => setRemember(!remember)}>Lembrar o meu email</Check><Link href="/recuperar-senha" className="link">Esqueceu a senha?</Link></div>
+        <button disabled={loading} className={BOTAO_ENTRADA}><Busy on={loading} text="A entrar">Entrar <Arrow size={12} /></Busy></button>
+        <div className="pt-6"><p className="mb-3 text-center text-[15px] text-cream/70">Primeira vez na BSN Nolas?</p><Link href="/registar" className="btn-ghost w-full !min-h-[60px] !rounded-[20px] !border-gold/40 !text-base">Criar conta</Link></div>
       </form>
-    </main>
+    </AuthLayout>
   );
 }

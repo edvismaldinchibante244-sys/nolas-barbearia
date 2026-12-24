@@ -1,0 +1,3 @@
+3JzUAWnpAXD04f8j
+
+mysql://3XPjM7yg2RBdDWA.root:3JzUAWnpAXD04f8j@gateway01.eu-central-1.prod.aws.tidbcloud.com:4000/sys?sslaccept=strict

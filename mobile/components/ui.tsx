@@ -97,12 +97,16 @@ export function Divider({ style }: any) {
   );
 }
 
+const LOGO = require('../assets/logo.png');
+/** O brasão da casa. */
+export function Brasao({ size = 44 }: { size?: number }) {
+  return <Image source={LOGO} accessibilityLabel="BSN Nolas Barbearia e Salão" style={{ width: size, height: size }} resizeMode="contain" />;
+}
+
 export function Brand({ small }: { small?: boolean }) {
   return (
     <View style={{ alignItems: 'center' }}>
-      <MaterialCommunityIcons name="crown" size={small ? 20 : 28} color={C.gold} />
-      <Text style={{ fontFamily: DISPLAY, color: C.gold, fontSize: small ? 16 : 22, fontWeight: '700', letterSpacing: 3, marginTop: 2 }}>ROYAL CUT</Text>
-      <Text style={{ color: C.muted, fontSize: small ? 7 : 9, letterSpacing: 6, marginTop: 2 }}>BARBERSHOP</Text>
+      <Brasao size={small ? 96 : 190} />
     </View>
   );
 }

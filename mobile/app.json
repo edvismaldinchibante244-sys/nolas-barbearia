@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Royal Cut",
+    "name": "BSN Nolas",
     "slug": "royal-cut",
     "scheme": "royalcut",
     "version": "0.1.0",
@@ -12,9 +12,20 @@
     },
     "android": {
       "package": "mz.royalcut.app",
-      "usesCleartextTraffic": true
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#080809"
+      }
     },
-    "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-router", "expo-secure-store"]
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "icon": "./assets/icon.png"
   }
 }

@@ -10,3 +10,12 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+// sessão fora de prazo ou conta apagada noutro aparelho: volta a pedir a entrada, em vez de mostrar erros
+api.interceptors.response.use(undefined, (e) => {
+  if (typeof window !== 'undefined' && e?.response?.status === 401 && !String(e.config?.url).startsWith('/auth/') && localStorage.getItem('accessToken')) {
+    localStorage.removeItem('accessToken'); localStorage.removeItem('user');
+    window.location.assign('/login');
+  }
+  return Promise.reject(e);
+});

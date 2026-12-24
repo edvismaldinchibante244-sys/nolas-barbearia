@@ -30,4 +30,4 @@ export const Colors = {
   ink: C.ink, panel: C.panel, card: C.card, gold: C.gold, goldSoft: C.goldLo,
   line: C.line, text: C.cream, muted: C.muted,
 };
-export const BRAND = { name: 'ROYAL CUT', tagline: 'BARBERSHOP' };
+export const BRAND = { name: 'BSN NOLAS', tagline: 'BARBEARIA & SALÃO' };

@@ -74,12 +74,15 @@ model Service {
   description String
   priceMt     Int
   durationMin Int      @default(30)
+  /// grupo da tabela de preços: ver src/services/grupos.ts
+  category    String   @default("Adultos")
   imageUrl    String?
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
 
-  bookings Booking[]
-  payments Payment[]
+  bookings   Booking[]
+  payments   Payment[]
+  promotions Promotion[]
 }
 
 model Booking {
@@ -95,6 +98,14 @@ model Booking {
   status    BookingStatus @default(PENDING)
   notes     String?
   createdAt DateTime      @default(now())
+
+  /// preço combinado ao marcar, já com desconto; vazio nas marcações antigas
+  priceMt        Int?
+  discountPct    Int     @default(0)
+  promotionId    String?
+  promotionTitle String?
+  /// quando saiu o lembrete da véspera
+  reminderAt     DateTime?
 
   commission Commission?
   payment    Payment?
@@ -133,6 +144,10 @@ model Promotion {
   imageUrl    String?
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())
+  /// só para clientes VIP
+  vipOnly     Boolean   @default(false)
+  /// serviços em que o desconto entra sozinho; sem nenhum, a promoção é só anunciada
+  services    Service[]
 }
 
 model Payment {
@@ -188,6 +203,8 @@ model Review {
   barber    Barber?  @relation(fields: [barberId], references: [id])
   barberId  String?
   rating    Int
-  comment   String?
+  comment   String?  @db.VarChar(400)
+  /// comentário retirado do site pelo proprietário; a nota continua a contar
+  hidden    Boolean  @default(false)
   createdAt DateTime @default(now())
 }

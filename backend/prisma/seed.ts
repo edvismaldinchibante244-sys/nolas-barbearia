@@ -39,17 +39,7 @@ async function main() {
     });
   }
 
-  // Serviços (preços em MT, como nos mockups)
-  const services = [
-    { name: 'Corte Clássico', description: 'Corte moderno e elegante', priceMt: 1000, durationMin: 30 },
-    { name: 'Barba Premium', description: 'Barba completa e estilizada', priceMt: 800, durationMin: 30 },
-    { name: 'Corte + Barba', description: 'Pacote completo', priceMt: 1400, durationMin: 60 },
-    { name: 'Tratamento Capilar', description: 'Cuidado e fortalecimento', priceMt: 800, durationMin: 45 },
-  ];
-  for (const s of services) {
-    const existing = await prisma.service.findFirst({ where: { name: s.name } });
-    if (!existing) await prisma.service.create({ data: s });
-  }
+  // Os serviços da casa entram com: node tabela-servicos.js
 
   console.log('Seed concluído ✔  (login de teste: admin@royalcut.mz / 123456)');
 }

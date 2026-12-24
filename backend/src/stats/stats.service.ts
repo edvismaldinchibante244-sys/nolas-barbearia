@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DOMINIO_APAGADO } from '../users/conta-apagada';
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
@@ -9,7 +10,7 @@ export class StatsService {
 
   async dashboard() {
     const [clients, barbers, services, bookings, rev, exp, com, stock] = await Promise.all([
-      this.prisma.user.count({ where: { role: 'CLIENT' } }),
+      this.prisma.user.count({ where: { role: 'CLIENT', NOT: { email: { endsWith: DOMINIO_APAGADO } } } }),
       this.prisma.barber.count(),
       this.prisma.service.count(),
       this.prisma.booking.count(),

@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-@UseGuards(JwtAuthGuard)
+import { OwnerOnly } from '../auth/roles';
+@OwnerOnly()
 @Controller('payments')
 export class PaymentsController {
   constructor(private svc: PaymentsService) {}

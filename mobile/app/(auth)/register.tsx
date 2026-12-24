@@ -113,7 +113,7 @@ export default function Register() {
           <MaterialCommunityIcons name="account-plus-outline" size={22} color={C.gold} />
         </View>
         <Title size={27}>Criar Conta</Title>
-        <Muted style={{ marginTop: 4 }}>Junte-se à Royal Cut</Muted>
+        <Muted style={{ marginTop: 4 }}>Junte-se à BSN Nolas</Muted>
       </View>
 
       <Text style={{ color: C.cream, fontSize: 13, fontWeight: '600', marginTop: 22, marginBottom: 10 }}>

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { C, DISPLAY, R, S } from '../../constants/theme';
-import { Title, Gold, Muted, Body, Card, GoldButton, Photo, IconBadge, Divider, Badge } from '../../components/ui';
+import { Brasao, Title, Gold, Muted, Body, Card, GoldButton, Photo, IconBadge, Divider, Badge } from '../../components/ui';
 import { api, getUser } from '../../services/api';
 
 const { width } = Dimensions.get('window');
@@ -42,8 +42,8 @@ export default function ClientHome() {
 
         <View style={{ position: 'absolute', top: 54, left: 22, right: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <MaterialCommunityIcons name="crown" size={20} color={C.gold} />
-            <Gold size={15} style={{ letterSpacing: 2 }}>ROYAL CUT</Gold>
+            <Brasao size={52} />
+            <Gold size={15} style={{ letterSpacing: 2 }}>BSN NOLAS</Gold>
           </View>
           <Pressable onPress={() => router.push('/(client)/profile' as any)}
             style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(212,175,55,.4)', backgroundColor: 'rgba(212,175,55,.12)', alignItems: 'center', justifyContent: 'center' }}>

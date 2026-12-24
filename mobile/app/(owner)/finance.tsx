@@ -39,6 +39,10 @@ function InputBox({ label, icon, ...props }: any) {
   );
 }
 
+/** «1.500» ou «1 500» → 1500 */
+const inteiro = (s: string) => Number(s.replace(/,.*$/, '').replace(/\D/g, '')) || 0;
+const simples = (s: string) => s.trim().toLowerCase();
+
 export default function Finance() {
   const [s, setS] = useState<any>({ revenueMt: 0, expensesMt: 0, commissionsMt: 0, profitMt: 0 });
   const [modal, setModal] = useState<'pay' | 'exp' | null>(null);
@@ -46,8 +50,11 @@ export default function Finance() {
 
   // Pagamento
   const [clientName, setClientName] = useState('');
-  const [serviceName, setServiceName] = useState('');
-  const [payAmount, setPayAmount] = useState('1000');
+  const [clientId, setClientId] = useState('');
+  const [serviceId, setServiceId] = useState('');
+  const [clients, setClients] = useState<any[]>([]);
+  const [services, setServices] = useState<any[]>([]);
+  const [payAmount, setPayAmount] = useState('');
   const [method, setMethod] = useState('CASH');
 
   // Despesa
@@ -59,24 +66,37 @@ export default function Finance() {
     api.get('/stats/dashboard').then((r) => setS(r.data)).catch(() => {});
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    api.get('/users').then((r) => setClients(r.data.filter((u: any) => u.role === 'CLIENT'))).catch(() => {});
+    api.get('/services').then((r) => setServices(r.data)).catch(() => {});
+  }, []);
+
+  const sugestoes = clientName.trim() && !clientId
+    ? clients.filter((c) => simples(c.name).includes(simples(clientName)) || c.phone?.includes(clientName.trim())).slice(0, 4) : [];
 
   async function onSavePayment() {
-    if (!payAmount) {
+    if (!inteiro(payAmount)) {
       Alert.alert('Atenção', 'Informe o valor do pagamento.');
+      return;
+    }
+    if (clientName.trim() && !clientId) {
+      Alert.alert('Atenção', 'Toque no cliente da lista, ou deixe o campo vazio para um pagamento sem cliente.');
       return;
     }
     setSaving(true);
     try {
-      await api.post('/finance/payments', {
-        clientName: clientName.trim(),
-        serviceName: serviceName.trim(),
-        amountMt: Number(payAmount) || 0,
+      await api.post('/payments', {
+        clientId: clientId || null,
+        serviceId: serviceId || null,
+        amountMt: inteiro(payAmount),
         method,
       });
       setModal(null);
       setClientName('');
-      setServiceName('');
+      setClientId('');
+      setServiceId('');
+      setPayAmount('');
       load();
     } catch (e: any) {
       Alert.alert('Erro', e?.response?.data?.message || 'Não foi possível registar o pagamento.');
@@ -86,16 +106,16 @@ export default function Finance() {
   }
 
   async function onSaveExpense() {
-    if (!expDesc.trim() || !expAmount) {
+    if (!expDesc.trim() || !inteiro(expAmount)) {
       Alert.alert('Atenção', 'Preencha descrição e valor.');
       return;
     }
     setSaving(true);
     try {
-      await api.post('/finance/expenses', {
+      await api.post('/expenses', {
         description: expDesc.trim(),
         category: expCat.trim() || 'Produtos',
-        amountMt: Number(expAmount) || 0,
+        amountMt: inteiro(expAmount),
       });
       setModal(null);
       setExpDesc('');
@@ -168,9 +188,27 @@ export default function Finance() {
               </Pressable>
             </View>
 
-            <InputBox label="Cliente" icon="account-outline" placeholder="Ex: Carlos Mendes" value={clientName} onChangeText={setClientName} />
-            <InputBox label="Serviço" icon="content-cut" placeholder="Ex: Corte Clássico" value={serviceName} onChangeText={setServiceName} />
-            <InputBox label="Valor (MT)" icon="cash" keyboardType="numeric" value={payAmount} onChangeText={setPayAmount} />
+            <InputBox label="Cliente" icon="account-outline" placeholder="Nome ou telefone (opcional)" value={clientName} onChangeText={(t: string) => { setClientName(t); setClientId(''); }} />
+            {sugestoes.map((c) => (
+              <Pressable key={c.id} onPress={() => { setClientId(c.id); setClientName(c.name); }} style={{ paddingVertical: 11, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                <Body size={13}>{c.name}</Body>
+                <Muted size={10} style={{ marginTop: 2 }}>{c.phone}</Muted>
+              </Pressable>
+            ))}
+
+            <Muted size={11} style={{ marginTop: 14, marginBottom: 8 }}>Serviço (opcional)</Muted>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {services.map((sv) => {
+                const on = serviceId === sv.id;
+                return (
+                  <Pressable key={sv.id} onPress={() => { setServiceId(on ? '' : sv.id); if (!on) setPayAmount(String(sv.priceMt)); }}
+                    style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.pill, backgroundColor: on ? 'rgba(212,175,55,0.16)' : '#121216', borderWidth: 1, borderColor: on ? C.gold : C.line }}>
+                    <Body size={12} style={{ color: on ? C.goldHi : C.muted, fontWeight: on ? '700' : '500' }}>{sv.name}</Body>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <InputBox label="Valor (MT)" icon="cash" keyboardType="numeric" placeholder="1000" value={payAmount} onChangeText={setPayAmount} />
 
             <Muted size={11} style={{ marginTop: 14, marginBottom: 8 }}>Forma de Pagamento</Muted>
             <View style={{ flexDirection: 'row', gap: 8 }}>

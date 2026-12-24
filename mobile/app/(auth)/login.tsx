@@ -145,7 +145,7 @@ export default function Login() {
           <Text style={{ color: C.cream, fontSize: 13 }}>Lembrar-me</Text>
         </Pressable>
 
-        <Pressable onPress={() => Alert.alert('Recuperar Senha', 'Funcionalidade disponível em breve.')}>
+        <Pressable onPress={() => router.push('/(auth)/recuperar' as any)}>
           <Text style={{ color: C.gold, fontSize: 13, fontWeight: '600' }}>Esqueceu a senha?</Text>
         </Pressable>
       </View>

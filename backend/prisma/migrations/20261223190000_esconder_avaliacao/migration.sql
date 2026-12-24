@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `Review` ADD COLUMN `hidden` BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE `Review` MODIFY `comment` VARCHAR(400) NULL;

@@ -31,11 +31,6 @@ export default function Welcome() {
       <View style={{ flex: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingTop: 90, paddingBottom: 48 }}>
         <View style={{ alignItems: 'center' }}>
           <Brand />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-            <MaterialCommunityIcons name="rhombus-outline" size={8} color={C.gold} />
-            <Muted size={10} style={{ letterSpacing: 3 }}>ESTILO · CONFIANÇA · ELEGÂNCIA</Muted>
-            <MaterialCommunityIcons name="rhombus-outline" size={8} color={C.gold} />
-          </View>
         </View>
 
         <View>

@@ -3,7 +3,7 @@ import { View, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { C, DISPLAY, R } from '../../constants/theme';
-import { Title, Gold, Muted, Body, Card, Photo, IconBadge } from '../../components/ui';
+import { Brasao, Title, Gold, Muted, Body, Card, Photo, IconBadge } from '../../components/ui';
 import { api, clearSession } from '../../services/api';
 
 const empty = { clients: 0, barbers: 0, services: 0, bookings: 0, revenueMt: 0, expensesMt: 0, commissionsMt: 0, profitMt: 0, productsInStock: 0 };
@@ -52,8 +52,8 @@ export default function OwnerDashboard() {
     >
       <View style={{ paddingTop: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <MaterialCommunityIcons name="crown" size={20} color={C.gold} />
-          <Gold size={15} style={{ letterSpacing: 2 }}>ROYAL CUT</Gold>
+          <Brasao size={52} />
+          <Gold size={15} style={{ letterSpacing: 2 }}>BSN NOLAS</Gold>
         </View>
         <Pressable
           onPress={async () => { await clearSession(); router.replace('/'); }}

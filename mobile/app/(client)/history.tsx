@@ -49,7 +49,7 @@ export default function History() {
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <Badge label={label} tone={tone} />
-                  <Gold size={13}>{b.service?.priceMt} MT</Gold>
+                  <Gold size={13}>{b.priceMt ?? b.service?.priceMt} MT</Gold>
                 </View>
               </Card>
             );

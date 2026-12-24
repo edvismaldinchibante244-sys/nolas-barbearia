@@ -31,6 +31,7 @@ export interface Service {
   description: string; // "Corte moderno e elegante"
   priceMt: number;     // preço em Meticais (MT)
   durationMin: number;
+  category?: string;   // grupo da tabela de preços
   imageUrl?: string | null;
   active: boolean;
 }
@@ -52,6 +53,8 @@ export interface Booking {
   date: string;        // ISO
   time: string;        // "15:00"
   status: BookingStatus;
+  /** preço combinado ao marcar; vazio nas marcações antigas */
+  priceMt?: number | null; discountPct?: number; promotionTitle?: string | null;
   createdAt: string;
 }
 
@@ -92,6 +95,7 @@ export interface Product {
 export interface Promotion {
   id: string; title: string; description?: string | null;
   discountPct: number; validUntil?: string | null; imageUrl?: string | null; active: boolean;
+  vipOnly?: boolean; services?: { id: string; name: string }[];
 }
 export interface Payment {
   id: string; bookingId?: string | null; clientId?: string | null; serviceId?: string | null;
