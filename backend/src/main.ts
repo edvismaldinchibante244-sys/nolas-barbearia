@@ -15,7 +15,8 @@ async function bootstrap() {
   const origens = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
   const producao = process.env.NODE_ENV === 'production';
   if (producao && !origens.length) console.warn('CORS_ORIGINS por preencher em backend/.env: o site não vai conseguir falar com a API.');
-  app.enableCors({ origin: origens.length || producao ? origens : true });
+  const permiteVercel = (o) => { try { return /\.vercel\.app$/.test(new URL(o).hostname); } catch { return false; } };
+  app.enableCors({ origin: (o, cb) => cb(null, !o || origens.includes(o.replace(/\/$/, '')) || permiteVercel(o)) });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalInterceptors(new EnderecosDasFotos());
