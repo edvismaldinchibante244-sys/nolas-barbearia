@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { API_URL } from '../lib/api';
 import { agoraMaputo, dataCurta, estadoHorario, hojeISO, mt, type Horario } from '../lib/format';
@@ -6,6 +7,7 @@ import { linkWa } from '../lib/mensagens';
 import { linkMarcar } from '../lib/vagas';
 import { PublicShell } from '../components/public-shell';
 import { Equipa } from '../components/equipa';
+import { FichaNegocio } from '../components/ficha-negocio';
 import { Exposicao, type Obra } from '../components/exposicao';
 import { Moldura } from '../components/moldura';
 import { Guilhoche } from '../components/guilhoche';
@@ -21,6 +23,8 @@ import { Photo } from '../components/photo';
 import { ValesSite } from '../components/vales-site';
 import { Reveal } from '../components/reveal';
 import { Arrow, CalendarPlus, Facebook, Instagram, Mail, Phone, Pin, Star, Tiktok, Whatsapp } from '../components/icons';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 /** Tudo o que esta página mostra vem da API. O que não existir não aparece. */
 async function ler<T>(path: string, vazio: T): Promise<T> {
@@ -63,6 +67,7 @@ export default async function PaginaInicial() {
 
   return (
     <PublicShell links={links}>
+      <FichaNegocio cfg={cfg} horario={horario} redes={redes.map((r) => r.href)} />
       <main>
         {/* Abertura: a cena ocupa o ecrã, de noite, à luz dos candeeiros */}
         <section id="inicio" className="relative isolate flex flex-col overflow-hidden bg-ink lg:min-h-[max(100svh,700px)]">

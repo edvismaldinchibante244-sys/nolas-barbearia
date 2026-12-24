@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { Sinal } from '../components/sinal';
 import { ANTES_DE_PRONTA } from '../lib/sinal';
+import { SITE_URL } from '../lib/site';
 
 // Fontes alojadas no projeto: sem pedidos ao Google e sem saltos de texto ao carregar.
 const display = localFont({
@@ -18,9 +19,13 @@ const sans = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: 'BSN Nolas',
   title: 'BSN Nolas Barbearia & Salão | Beira',
   description: 'Barbearia premium na Beira. Cortes modernos, barba premium e tratamento capilar. Marque o seu atendimento online.',
-  openGraph: { title: 'BSN Nolas Barbearia & Salão', description: 'Estilo, Confiança e Elegância.', type: 'website' },
+  openGraph: { title: 'BSN Nolas Barbearia & Salão', description: 'Estilo, Confiança e Elegância.', type: 'website', siteName: 'BSN Nolas', locale: 'pt_MZ' },
+  // códigos que provam ao Google e ao Bing que o site é da casa; definem-se no Vercel
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION, other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined },
 };
 export const viewport: Viewport = { themeColor: '#080809' };
 

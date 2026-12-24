@@ -20,7 +20,9 @@ const nextConfig = {
   onDemandEntries: { maxInactiveAge: 60 * 60 * 1000, pagesBufferLength: 40 },
   images: { remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }] },
   async headers() {
-    return [{ source: '/:path*', headers: [
+    // áreas com sessão: nunca aparecem no Google nem no Bing
+    const privadas = ['dashboard', 'cliente', 'barbeiro', 'login', 'registar', 'recuperar-senha', 'trocar-senha'].map((p) => ({ source: `/${p}/:path*`, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }));
+    return [...privadas, { source: '/:path*', headers: [
       { key: 'Content-Security-Policy', value: politica },
       { key: 'X-Frame-Options', value: 'DENY' }, // ninguém mete o site dentro de outro para enganar quem clica
       { key: 'X-Content-Type-Options', value: 'nosniff' },
