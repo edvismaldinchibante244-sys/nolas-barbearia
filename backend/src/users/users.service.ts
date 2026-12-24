@@ -144,6 +144,27 @@ export class UsersService {
     });
   }
 
+  async removeClient(ownerId: string, id: string) {
+    if (ownerId === id) throw new BadRequestException('Não pode apagar a sua própria conta aqui');
+    const target = await this.prisma.user.findUnique({ where: { id }, select: { role: true } });
+    if (!target || target.role !== 'CLIENT') throw new NotFoundException('Cliente não encontrado');
+    await this.prisma.$transaction(async (tx) => {
+      if (await tx.booking.count({ where: { clientId: id, status: 'IN_PROGRESS' } })) throw new BadRequestException('Este cliente tem um atendimento a decorrer. Apague depois de ele terminar.');
+      const marc = await tx.booking.findMany({ where: { clientId: id }, select: { id: true } });
+      const ids = marc.map((m) => m.id);
+      if (ids.length) { await tx.commission.deleteMany({ where: { bookingId: { in: ids } } }); await tx.payment.deleteMany({ where: { bookingId: { in: ids } } }); }
+      const avaliados = [...new Set((await tx.review.findMany({ where: { clientId: id }, select: { barberId: true } })).map((r) => r.barberId))];
+      await tx.review.deleteMany({ where: { clientId: id } });
+      await tx.booking.deleteMany({ where: { clientId: id } });
+      for (const barberId of avaliados) if (barberId) {
+        const a = await tx.review.aggregate({ where: { barberId }, _avg: { rating: true }, _count: true });
+        await tx.barber.update({ where: { id: barberId }, data: { rating: a._avg.rating || 5, reviewsCount: a._count } });
+      }
+      await tx.user.delete({ where: { id } });
+    });
+    return { message: 'Cliente apagado' };
+  }
+
   rewards() { return REWARDS; }
 
   async redeem(userId: string, rewardId: string) {

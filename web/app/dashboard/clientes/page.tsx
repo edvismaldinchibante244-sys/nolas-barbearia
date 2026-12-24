@@ -13,7 +13,7 @@ import { MemberCard } from '../../../components/member-card';
 import { precoDaMarcacao } from '../../../lib/agenda';
 import { DashShell } from '../../../components/dash-shell';
 import { Contador, Escolhas, Field, Grupo, SearchField, Toggle } from '../../../components/form';
-import { BookingStatus, Busy, DataState, Drawer, Empty, Page, Rows, useToast } from '../../../components/ui';
+import { BookingStatus, Busy, DataState, Drawer, Empty, Page, Rows, useConfirm, useToast } from '../../../components/ui';
 import { Calendar, Crown, Gift, Mail, Phone, Plus, Star, User as UserIc, Users, Whatsapp } from '../../../components/icons';
 
 const vazio = { name: '', email: '', phone: '', birthDate: '', gender: '', isVip: false, loyaltyPoints: '0' };
@@ -66,6 +66,7 @@ export default function Clientes() {
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [acesso, setAcesso] = useState<Acesso | null>(null);
   const [toast, notify] = useToast();
+  const [dialogo, ask] = useConfirm();
   const set = (k: string) => (v: any) => setF((s: any) => ({ ...s, [k]: v }));
   useQueryOnce('q', setTermo);
 
@@ -106,6 +107,13 @@ export default function Clientes() {
     } catch (e) { setErr(erroApi(e, 'Não foi possível guardar. Entre como proprietário e tente de novo.')); }
     finally { setBusy(false); }
   }
+
+  async function apagarCliente() {
+    const c = todos.find((x: any) => x.id === mode);
+    const nome = c?.name || 'este cliente';
+    if (!(await ask({ title: 'Apagar cliente', text: `«${nome}» será apagado para sempre, com as marcações e avaliações dele.`, confirm: 'Apagar', danger: true }))) return;
+    try { await api.delete(`/users/${mode}`); setMode(null); lista.reload(); notify(`${nome} foi apagado.`); } catch (e) { setErr(erroApi(e, 'Não foi possível apagar o cliente.')); }
+  }
   const spent = (history || []).filter((h) => h.status === 'DONE').reduce((s, h) => s + precoDaMarcacao(h), 0);
 
   const pontos = Number(f.loyaltyPoints) || 0;
@@ -140,7 +148,7 @@ export default function Clientes() {
           lado={<div className="w-full max-w-[460px]"><MemberCard name={f.name.trim() || 'Nome do cliente'} points={pontos} vip={f.isVip} since={mode === 'new' ? new Date().toISOString() : todos.find((c) => c.id === mode)?.createdAt} />
             {mode !== 'new' && history && <dl className="mt-9 grid grid-cols-2 gap-8 border-t border-gold/30 pt-7">{([[String(history.filter((h) => h.status === 'DONE').length), 'visitas concluídas'], [mt(spent), 'em serviços']]).map(([v, k]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="mt-2 text-sm text-muted">{k}</dt><dd className="fig whitespace-nowrap text-[1.9rem] font-semibold leading-none tracking-tight sm:text-[2.4rem]">{v}</dd></div>)}</dl>}
             {premio && <p className="mt-8 flex items-center gap-3 text-cream/85"><Gift size={16} className="shrink-0 text-gold" /><span>Faltam <strong className="num font-semibold text-goldHi">{premio.cost - pontos}</strong> pontos para {premio.title}.</span></p>}</div>}
-          footer={<><button type="button" onClick={() => setMode(null)} className="btn-ghost">Cancelar</button><button disabled={busy} className="btn-gold"><Busy on={busy}>{mode === 'new' ? 'Adicionar cliente' : 'Guardar alterações'}</Busy></button></>}>
+          footer={<>{mode !== 'new' && <button type="button" onClick={apagarCliente} className="btn-danger mr-auto">Apagar</button>}<button type="button" onClick={() => setMode(null)} className="btn-ghost">Cancelar</button><button disabled={busy} className="btn-gold"><Busy on={busy}>{mode === 'new' ? 'Adicionar cliente' : 'Guardar alterações'}</Busy></button></>}>
           <Grupo titulo="Quem é">
             <Field nobre label="Nome completo" value={f.name} onChange={set('name')} placeholder="Nome e apelido" />
             <div className="space-y-8">
@@ -168,7 +176,7 @@ export default function Clientes() {
         </Drawer>
       )}
       {acesso && <SenhaInicial acesso={acesso} onClose={() => setAcesso(null)} />}
-      {toast}
+      {toast}{dialogo}
     </DashShell>
   );
 }

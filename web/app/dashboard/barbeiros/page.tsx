@@ -12,8 +12,8 @@ import { Guilhoche } from '../../../components/guilhoche';
 import { SenhaInicial, type Acesso } from '../../../components/senha-inicial';
 import { Photo } from '../../../components/photo';
 import { Field, FotoZona, Grupo, PhoneField, Switch, Toggle, ValorField } from '../../../components/form';
-import { Busy, DataState, Drawer, Empty, Page, useToast } from '../../../components/ui';
-import { Mail, Pencil, Percent, Phone, Plus, Scissors, Star, User as UserIc, UserTie, Whatsapp } from '../../../components/icons';
+import { Busy, DataState, Drawer, Empty, Page, useConfirm, useToast } from '../../../components/ui';
+import { Mail, Pencil, Percent, Phone, Plus, Scissors, Star, Trash, User as UserIc, UserTie, Whatsapp } from '../../../components/icons';
 
 const vazio = { name: '', email: '', phone: '', specialty: '', commissionPct: '30', avatarUrl: '', active: true };
 
@@ -36,6 +36,7 @@ export default function Barbeiros() {
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const [acesso, setAcesso] = useState<Acesso | null>(null);
   const [toast, notify] = useToast();
+  const [dialogo, ask] = useConfirm();
   const set = (k: string) => (v: any) => setF((s) => ({ ...s, [k]: v }));
 
   const novo = () => { setF(vazio); setCode('+258'); setMsg(''); setAberto('novo'); };
@@ -68,6 +69,12 @@ export default function Barbeiros() {
   async function alternar(b: any) {
     const ativo = b.active !== false;
     try { await api.patch(`/barbers/${b.id}`, { active: !ativo }); notify(ativo ? `${b.user?.name} deixou de receber marcações.` : `${b.user?.name} já pode receber marcações.`); q.reload(); } catch (e) { notify(erroApi(e, 'Não foi possível alterar o estado.'), 'bad'); }
+  }
+
+  async function apagar(b: any) {
+    const nome = b.user?.name || 'este barbeiro';
+    if (!(await ask({ title: 'Apagar barbeiro', text: `«${nome}» será apagado para sempre, com as marcações, comissões e avaliações dele. Para o esconder sem perder nada, desative-o.`, confirm: 'Apagar', danger: true }))) return;
+    try { await api.delete(`/barbers/${b.id}`); notify(`${nome} foi apagado.`); q.reload(); } catch (e) { notify(erroApi(e, 'Não foi possível apagar o barbeiro.'), 'bad'); }
   }
 
   const equipa = q.data || []; const hoje = new Date();
@@ -113,6 +120,7 @@ export default function Barbeiros() {
                         <button type="button" onClick={() => editar(b)} aria-label={`Editar ${nome}`} className="btn-gold"><Pencil size={13} /> Editar</button>
                         {tel && <a href={`tel:${tel}`} aria-label={`Telefonar a ${nome}, ${b.user.phone}`} className="btn-ghost num"><Phone size={13} /> {b.user.phone}</a>}
                         {tel && <a href={`https://wa.me/${tel.replace('+', '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${nome}`} title="WhatsApp" className="icon-btn !h-11 !w-11"><Whatsapp size={16} /></a>}
+                        <button type="button" onClick={() => apagar(b)} aria-label={`Apagar ${nome}`} title="Apagar" className="icon-btn !h-11 !w-11 hover:!border-gold/60"><Trash size={15} /></button>
                       </div>
                       <p className="mt-4 flex min-w-0 items-center gap-2.5 text-[13px] text-muted"><Mail size={11} className="shrink-0 text-gold" /><span className="truncate">{b.user?.email}</span></p>
                     </div>
@@ -155,7 +163,7 @@ export default function Barbeiros() {
         </Drawer>
       )}
       {acesso && <SenhaInicial acesso={acesso} onClose={() => setAcesso(null)} />}
-      {toast}
+      {toast}{dialogo}
     </DashShell>
   );
 }

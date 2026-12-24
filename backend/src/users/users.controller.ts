@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OwnerOnly } from '../auth/roles';
@@ -20,4 +20,5 @@ export class UsersController {
 
   @OwnerOnly() @Post() createClient(@Body() b: any) { return this.users.createClient(b); }
   @OwnerOnly() @Patch(':id') updateClient(@Param('id') id: string, @Body() b: any) { return this.users.updateClient(id, b); }
+  @OwnerOnly() @Delete(':id') removeClient(@Req() req: any, @Param('id') id: string) { return this.users.removeClient(req.user.userId, id); }
 }
