@@ -35,8 +35,27 @@ export async function desenharCartaz(c: Cartaz, estado: boolean): Promise<Blob> 
 
   // rodapé de ouro; nos stories é uma faixa acima da zona tapada
   const fr = estado ? 196 : 188, ry = estado ? 1392 : A - fr; if (estado) linhasDe(L / 2, 1760, 620, 210, 60, 0.2); x.fillStyle = OURO; x.fillRect(0, ry, L, fr); if (!c.canto) { x.save(); x.beginPath(); x.rect(0, ry, L, fr); x.clip(); linhasDe(L - 130, ry + 40, 260, 104, 46, 0.24, TINTA); x.restore(); }
-  const rm = ry + (estado ? 96 : 92); letra(`600 30px ${sans}`, TINTA); x.fillText(c.rodape[0], M, rm - 14); let fs = 52; do { letra(`800 ${fs}px ${sans}`, TINTA, -1); fs -= 2; } while (x.measureText(c.rodape[1]).width > (c.canto ? 620 : L - 2 * M) && fs > 26); x.fillText(c.rodape[1], M, rm + 46);
-  if (c.canto) { x.textAlign = 'right'; const [a, b] = c.canto.split('\n'); letra(`600 30px ${sans}`, TINTA); x.fillText(a, L - M, rm - 14); letra(`800 40px ${sans}`, TINTA, -0.5); x.fillText(b || '', L - M, rm + 42); x.textAlign = 'left'; }
+
+  // o telefone e a morada nunca se tocam: o que for comprido parte-se em linhas dentro do espaço que sobra
+  const rm = ry + (estado ? 96 : 92), LV = L - 2 * M, VAO = 52; const [r0, r1] = c.rodape, [ca, cb = ''] = (c.canto || '').split('\n');
+  const mede = (t: string, f: string, e = 0) => { letra(f, TINTA, e); return x.measureText(t).width; };
+  const emLinhas = (t: string, larg: number, peso: number, maior: number, max: number) => { let f = maior, l: string[]; do { letra(`${peso} ${f}px ${sans}`, TINTA); l = partir(t, larg); f--; } while ((l.length > max || l.some((q) => x.measureText(q).width > larg)) && f > 18); return { l, f: f + 1 }; };
+  const dir = c.canto ? Math.max(mede(ca, `600 30px ${sans}`), mede(cb, `800 40px ${sans}`, -0.5)) : 0; const esq = Math.max(mede(r0, `600 30px ${sans}`), mede(r1, `800 52px ${sans}`, -1));
+  const cabe = !c.canto ? mede(r0, `600 30px ${sans}`) <= LV : esq + dir + VAO <= LV;
+  const longo = cabe ? null : !c.canto || mede(cb, `800 40px ${sans}`, -0.5) <= LV * 0.45 ? 'esq' : 'dir'; const largEsq = longo === 'esq' ? LV - (c.canto ? dir + VAO : 0) : longo === 'dir' ? Math.min(esq, LV * 0.5) : LV;
+  let fs = 54; do { fs -= 2; letra(`800 ${fs}px ${sans}`, TINTA, -1); } while (x.measureText(r1).width > (cabe && c.canto ? LV - dir - VAO : largEsq) && fs > 26); const largTel = x.measureText(r1).width;
+  if (longo === 'esq') {
+    const { l, f } = emLinhas(r0, largEsq, 600, 30, 2); const alt = l.length * f * 1.22 + fs * 1.05; let ly = ry + (fr - alt) / 2 + f * 0.82;
+    letra(`600 ${f}px ${sans}`, TINTA); for (const t of l) { x.fillText(t, M, ly); ly += f * 1.22; } letra(`800 ${fs}px ${sans}`, TINTA, -1); const bt = ly - f * 0.82 + fs * 0.92; x.fillText(r1, M, bt);
+    if (c.canto) { x.textAlign = 'right'; letra(`600 30px ${sans}`, TINTA); x.fillText(ca, L - M, bt - 60); letra(`800 40px ${sans}`, TINTA, -0.5); x.fillText(cb, L - M, bt); x.textAlign = 'left'; }
+  } else if (longo === 'dir') {
+    const larg = LV - Math.max(largTel, mede(r0, `600 28px ${sans}`)) - VAO; const { l, f } = emLinhas(cb, larg, 800, 32, 3); const alt = 40 + l.length * f * 1.2; const b0 = ry + (fr - alt) / 2 + 23;
+    letra(`600 28px ${sans}`, TINTA); x.fillText(r0, M, b0); letra(`800 ${fs}px ${sans}`, TINTA, -1); x.fillText(r1, M, b0 + 62);
+    x.textAlign = 'right'; letra(`600 28px ${sans}`, TINTA); x.fillText(ca, L - M, b0); letra(`800 ${f}px ${sans}`, TINTA); l.forEach((t, i) => x.fillText(t, L - M, b0 + 14 + f + i * f * 1.2)); x.textAlign = 'left';
+  } else {
+    letra(`600 30px ${sans}`, TINTA); x.fillText(r0, M, rm - 14); letra(`800 ${fs}px ${sans}`, TINTA, -1); x.fillText(r1, M, rm + 46);
+    if (c.canto) { x.textAlign = 'right'; letra(`600 30px ${sans}`, TINTA); x.fillText(ca, L - M, rm - 14); letra(`800 40px ${sans}`, TINTA, -0.5); x.fillText(cb, L - M, rm + 42); x.textAlign = 'left'; }
+  }
 
   // tabela: preços ou horário, como a da parede da casa
   if (c.grupos) {
