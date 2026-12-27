@@ -18,8 +18,8 @@ export class AuthService {
   private falhas = new Map<string, number>();
   private log = new Logger('Segurança');
   // por conta e endereço; e por endereço com folga, porque nas redes móveis muita gente partilha o mesmo
-  private porConta = new Limite(8, 15); private porEndereco = new Limite(60, 15);
-  private registos = new Limite(20, 60, 'Foram criadas muitas contas a partir desta rede.');
+  private porConta = new Limite(8, 15); private porEndereco = new Limite(100, 15);
+  private registos = new Limite(60, 60, 'Foram criadas muitas contas a partir desta rede.');
   private pedidos = new Limite(5, 60, 'Já pediu vários códigos.'); private pedidosRede = new Limite(40, 60); private codigos = new Limite(30, 60);
   // comparar sempre com alguma coisa: se a conta não existe, a resposta demora o mesmo
   private nada = bcrypt.hashSync('conta que não existe', CUSTO);
