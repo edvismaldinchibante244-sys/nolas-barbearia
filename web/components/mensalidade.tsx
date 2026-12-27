@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useData } from '../lib/use-data';
 import { dataCurta, maiuscula, mt } from '../lib/format';
 import { linkWa } from '../lib/mensagens';
-import { avisoPago, frase, mesExtenso, type Conta } from '../lib/mensalidade';
+import { avisoPago, carteira, frase, mesExtenso, type Conta } from '../lib/mensalidade';
 import { Alert, Arrow, Calendar, CheckCircle, Whatsapp } from './icons';
 
 /** No Painel, só quando falta pouco para vencer ou já passou. */
@@ -24,10 +24,10 @@ export function AvisoMensalidade() {
 /** Em Configurações: quanto, até quando, para que número, e o que já foi pago. */
 export function Mensalidade() {
   const { data: c } = useData<Conta>('/mensalidade'); const casa = useData<any>('/settings');
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, setCopiado] = useState('');
   if (!c?.ativa) return null;
   const mau = c.estado === 'atraso';
-  const copiar = async () => { try { await navigator.clipboard.writeText(c.numero.replace(/\s/g, '')); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { /* o número está à vista */ } };
+  const copiar = async (n: string) => { try { await navigator.clipboard.writeText(n.replace(/\s/g, '')); setCopiado(n); setTimeout(() => setCopiado(''), 2500); } catch { /* o número está à vista */ } };
   return (
     <section id="mensalidade" aria-labelledby="s-mens" className="scroll-mt-24 border-t border-gold/35 pb-16 pt-9">
       <h2 id="s-mens" className="display text-[1.9rem] font-medium leading-tight sm:text-[2.5rem]">Mensalidade do sistema</h2>
@@ -39,10 +39,11 @@ export function Mensalidade() {
           <p className={`mt-4 flex items-center gap-2.5 font-semibold ${mau ? 'text-bad' : 'text-cream'}`}>{mau ? <Alert size={15} /> : <Calendar size={15} className="text-gold" />}{frase(c)}</p>
         </div>
         <div>
-          <p className="text-sm text-muted">Pagar para</p>
-          <p className="fig mt-2 select-all whitespace-nowrap text-[1.5rem] font-semibold leading-tight tracking-tight">{c.numero}</p>
-          {c.titular && <p className="mt-1.5 text-cream/75">{c.titular}</p>}
-          <button type="button" onClick={copiar} className="link mt-3 min-h-[44px]"><span aria-live="polite">{copiado ? 'Número copiado' : 'Copiar o número'}</span></button>
+          <p className="text-sm text-muted">{c.numero2 ? 'Pagar para um destes números' : 'Pagar para'}</p>
+          <ul className="mt-2 space-y-3">{[c.numero, c.numero2].filter((n): n is string => !!n).map((n) => (
+            <li key={n}>{carteira(n) && <span className="block text-sm font-semibold text-gold">{carteira(n)}</span>}
+              <span className="flex flex-wrap items-center gap-x-5"><span className="fig select-all whitespace-nowrap text-[1.5rem] font-semibold leading-tight tracking-tight">{n}</span><button type="button" onClick={() => copiar(n)} aria-label={`Copiar ${n}`} className="link min-h-[44px]"><span aria-live="polite">{copiado === n ? 'Copiado' : 'Copiar'}</span></button></span></li>))}</ul>
+          {c.titular && <p className="mt-1.5 text-cream/75">Em nome de {c.titular}</p>}
         </div>
         <div className="w-full"><a href={linkWa(avisoPago(casa.data?.name || '', c), c.numero)} target="_blank" rel="noopener noreferrer" className="btn-gold max-sm:w-full"><Whatsapp size={16} /> Avisar que já paguei</a></div>
       </div>

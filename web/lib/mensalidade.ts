@@ -2,7 +2,10 @@ import { mt } from './format';
 
 export type Paga = { mes: string; valorMt: number; meio: string; pagoEm: string };
 export type Agora = { mes: string; vence: string; faltam: number; estado: 'emdia' | 'avencer' | 'atraso'; atrasados: number; aPagarMt: number };
-export type Conta = { ativa: false } | ({ ativa: true; valorMt: number; dia: number; numero: string; titular: string | null; pagas: Paga[] } & Agora);
+export type Conta = { ativa: false } | ({ ativa: true; valorMt: number; dia: number; numero: string; numero2: string | null; titular: string | null; pagas: Paga[] } & Agora);
+
+/** A carteira a que o número pertence, pelo prefixo da rede; '' se não se souber. */
+export const carteira = (n: string) => ({ 84: 'M-Pesa', 85: 'M-Pesa', 86: 'e-Mola', 87: 'e-Mola' } as Record<string, string>)[n.replace(/\D/g, '').replace(/^258(?=\d{9}$)/, '').slice(0, 2)] || '';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 /** «2027-02» → «fevereiro de 2027». Sem passar por Date, para o fuso não trocar o mês. */

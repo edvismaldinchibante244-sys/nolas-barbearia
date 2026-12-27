@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { dataCurta, erroApi, hojeISO, inteiro, maiuscula, mt } from '../../lib/format';
 import { codigoQR } from '../../lib/qr';
-import { frase, mesExtenso, type Agora, type Paga } from '../../lib/mensalidade';
+import { carteira, frase, mesExtenso, type Agora, type Paga } from '../../lib/mensalidade';
 import { Escolhas, Field, PasswordField, SelectField, ValorField } from '../../components/form';
 import { CodigoField } from '../../components/codigo';
 import { Busy, Notice, useConfirm, useToast } from '../../components/ui';
 import { Alert, Calendar, CheckCircle, Lock, Logout, Mobile, User } from '../../components/icons';
 
-type Regra = { valorMt: number; dia: number; inicio: string; numero: string; titular: string | null; ativa: boolean };
+type Regra = { valorMt: number; dia: number; inicio: string; numero: string; numero2: string | null; titular: string | null; ativa: boolean };
 type Gestao = { regra: Regra | null; pagas: Paga[]; meios: string[]; agora: Agora | null; registos: { id: string; quando: string; rede: string; certo: boolean; oque: string }[] };
 const SEM = 'Sem ligação ao servidor. Espere um minuto e tente de novo.';
 const PARADO = 10 * 60_000;
@@ -33,7 +33,7 @@ export default function Prestador() {
   function receber(d: Gestao) {
     setG(d);
     const r = d.regra; const [a, m] = hojeISO().split('-').map(Number); const prox = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
-    setF({ valor: r ? String(r.valorMt) : '', dia: String(r?.dia ?? 5), inicio: r?.inicio || prox, numero: r?.numero || '', titular: r?.titular || '' });
+    setF({ valor: r ? String(r.valorMt) : '', dia: String(r?.dia ?? 5), inicio: r?.inicio || prox, numero: r?.numero || '', numero2: r?.numero2 || '', titular: r?.titular || '' });
   }
   const fechar = useCallback((t = '') => { sessao.current = ''; setG(null); setF(null); setCodigo(''); setNumero(''); setLigar(null); setPasso('codigo'); setErro(t); }, []);
   const aberta = !!g;
@@ -66,7 +66,8 @@ export default function Prestador() {
   const definir = async (ativa: boolean) => {
     if (!inteiro(f.valor)) return notify('Escreva o valor da mensalidade.', 'bad');
     if (f.numero.replace(/\D/g, '').length < 9) return notify('Escreva o número completo para onde se paga.', 'bad');
-    if (await pedir(ativa ? 'definir' : 'parar', 'put', '', { valorMt: inteiro(f.valor), dia: Number(f.dia), inicio: f.inicio, numero: f.numero, titular: f.titular, ativa })) notify(ativa ? 'Guardado. O dono já vê estes dados.' : 'Desligado. O dono deixou de ver a mensalidade.');
+    if (f.numero2.trim() && f.numero2.replace(/\D/g, '').length < 9) return notify('O segundo número está incompleto.', 'bad');
+    if (await pedir(ativa ? 'definir' : 'parar', 'put', '', { valorMt: inteiro(f.valor), dia: Number(f.dia), inicio: f.inicio, numero: f.numero, numero2: f.numero2, titular: f.titular, ativa })) notify(ativa ? 'Guardado. O dono já vê estes dados.' : 'Desligado. O dono deixou de ver a mensalidade.');
   };
   async function pago() {
     const a = g!.agora!, mes = a.mes, v = mt(g!.regra!.valorMt);
@@ -116,8 +117,9 @@ export default function Prestador() {
             <div className="sm:col-span-2"><ValorField label="Valor por mês" value={f.valor} onChange={set('valor')} placeholder="2500" /></div>
             <SelectField icon={Calendar} label="Vence no dia" value={f.dia} onChange={set('dia')} options={Array.from({ length: 28 }, (_, i) => String(i + 1))} />
             <SelectField icon={Calendar} label="Primeiro mês a pagar" value={f.inicio} onChange={set('inicio')} options={meses.map((m) => ({ value: m, label: maiuscula(mesExtenso(m)) }))} />
-            <Field icon={Mobile} label="Número para onde pagam" type="tel" value={f.numero} onChange={set('numero')} placeholder="+258 84 000 0000" hint="Também recebe o aviso de pagamento no WhatsApp." maxLength={40} />
-            <Field icon={User} label="Nome do titular" value={f.titular} onChange={set('titular')} hint="O nome que aparece no M-Pesa ou e-Mola." maxLength={100} />
+            <Field icon={Mobile} label="Primeiro número" type="tel" value={f.numero} onChange={set('numero')} placeholder="+258 84 000 0000" hint={`${carteira(f.numero) ? `${carteira(f.numero)}. ` : ''}Os avisos do dono chegam ao WhatsApp deste número.`} maxLength={40} />
+            <Field icon={Mobile} label="Segundo número (se tiver)" type="tel" value={f.numero2} onChange={set('numero2')} placeholder="+258 86 000 0000" hint={carteira(f.numero2) ? `${carteira(f.numero2)}.` : 'Por exemplo, o do e-Mola.'} maxLength={40} />
+            <div className="sm:col-span-2"><Field icon={User} label="Nome do titular" value={f.titular} onChange={set('titular')} hint="O nome que aparece no M-Pesa ou e-Mola." maxLength={100} /></div>
             <div className="flex flex-wrap gap-3 sm:col-span-2"><button disabled={!!busy} className="btn-gold !min-h-[52px] max-sm:w-full"><Busy on={busy === 'definir'}>{ligada ? 'Guardar alterações' : 'Guardar e mostrar ao dono'}</Busy></button>
               {ligada && <button type="button" disabled={!!busy} onClick={() => definir(false)} className="btn-ghost !min-h-[52px] max-sm:w-full">Deixar de mostrar ao dono</button>}</div>
           </form>

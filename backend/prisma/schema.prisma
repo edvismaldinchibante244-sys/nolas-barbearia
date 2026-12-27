@@ -217,6 +217,8 @@ model Assinatura {
   /// primeiro mês a pagar, «2027-02»
   inicio    String   @db.VarChar(7)
   numero    String   @db.VarChar(40)
+  /// outra carteira, por exemplo o e-Mola
+  numero2   String?  @db.VarChar(40)
   titular   String?  @db.VarChar(100)
   ativa     Boolean  @default(true)
   updatedAt DateTime @updatedAt

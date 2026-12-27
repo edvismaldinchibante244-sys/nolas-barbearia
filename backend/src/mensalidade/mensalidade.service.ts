@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { hojeMaputo, situacao } from './contas';
 
 export const MEIOS = ['M-Pesa', 'e-Mola', 'Banco', 'Dinheiro'];
+const TEL = /^\+?(?:\s*\d){9,15}\s*$/; const fim = (n: string) => n.replace(/\D/g, '').slice(-9);
 const MES = /^20\d\d-(0[1-9]|1[0-2])$/;
 
 @Injectable()
@@ -14,19 +15,21 @@ export class MensalidadeService {
     const a = await this.prisma.assinatura.findUnique({ where: { id: 'main' } });
     if (!a?.ativa) return { ativa: false };
     const pagas = await this.prisma.mensalidadePaga.findMany({ orderBy: { mes: 'desc' } });
-    return { ativa: true, valorMt: a.valorMt, dia: a.dia, numero: a.numero, titular: a.titular, ...situacao(a, pagas.map((p) => p.mes), hojeMaputo()), pagas: pagas.slice(0, 12) };
+    return { ativa: true, valorMt: a.valorMt, dia: a.dia, numero: a.numero, numero2: a.numero2, titular: a.titular, ...situacao(a, pagas.map((p) => p.mes), hojeMaputo()), pagas: pagas.slice(0, 12) };
   }
   async gestao() {
     const [regra, pagas] = await Promise.all([this.prisma.assinatura.findUnique({ where: { id: 'main' } }), this.prisma.mensalidadePaga.findMany({ orderBy: { mes: 'desc' } })]);
     return { regra, pagas, meios: MEIOS, agora: regra ? situacao(regra, pagas.map((p) => p.mes), hojeMaputo()) : null };
   }
   async definir(b: any) {
-    const valorMt = Number(b?.valorMt), dia = Number(b?.dia), numero = typeof b?.numero === 'string' ? b.numero.trim() : '', titular = typeof b?.titular === 'string' ? b.titular.trim().slice(0, 100) || null : null;
+    const valorMt = Number(b?.valorMt), dia = Number(b?.dia), numero = typeof b?.numero === 'string' ? b.numero.trim() : '', numero2 = typeof b?.numero2 === 'string' ? b.numero2.trim() || null : null, titular = typeof b?.titular === 'string' ? b.titular.trim().slice(0, 100) || null : null;
     if (!Number.isInteger(valorMt) || valorMt < 1 || valorMt > 1_000_000) throw new BadRequestException('Escreva o valor da mensalidade');
     if (!Number.isInteger(dia) || dia < 1 || dia > 28) throw new BadRequestException('O dia de pagamento vai de 1 a 28');
     if (!MES.test(b?.inicio)) throw new BadRequestException('Escolha o primeiro mês a pagar');
-    if (!/^[+\d][\d\s]{7,38}$/.test(numero)) throw new BadRequestException('Escreva o número para onde se paga');
-    const data = { valorMt, dia, inicio: b.inicio as string, numero, titular, ativa: b?.ativa !== false };
+    if (!TEL.test(numero)) throw new BadRequestException('Escreva o número para onde se paga');
+    if (numero2 && !TEL.test(numero2)) throw new BadRequestException('Reveja o segundo número');
+    if (numero2 && fim(numero2) === fim(numero)) throw new BadRequestException('Os dois números são iguais');
+    const data = { valorMt, dia, inicio: b.inicio as string, numero, numero2, titular, ativa: b?.ativa !== false };
     await this.prisma.assinatura.upsert({ where: { id: 'main' }, update: data, create: { id: 'main', ...data } });
     return this.gestao();
   }
