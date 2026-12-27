@@ -208,3 +208,24 @@ model Review {
   hidden    Boolean  @default(false)
   createdAt DateTime @default(now())
 }
+
+/// O que a casa paga a quem lhe presta o sistema. Uma só linha; quem a gere é o prestador, com o código dele.
+model Assinatura {
+  id        String   @id @default("main")
+  valorMt   Int
+  dia       Int      @default(5)
+  /// primeiro mês a pagar, «2027-02»
+  inicio    String   @db.VarChar(7)
+  numero    String   @db.VarChar(40)
+  titular   String?  @db.VarChar(100)
+  ativa     Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model MensalidadePaga {
+  /// «2027-02»: um mês só se paga uma vez
+  mes     String   @id @db.VarChar(7)
+  valorMt Int
+  meio    String   @db.VarChar(20)
+  pagoEm  DateTime @default(now())
+}

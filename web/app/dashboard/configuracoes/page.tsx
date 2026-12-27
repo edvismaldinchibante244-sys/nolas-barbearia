@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
 import { agoraMaputo, DIAS, erroApi, inteiro } from '../../../lib/format';
 import { minutos, relogio } from '../../../lib/agenda';
+import { Mensalidade } from '../../../components/mensalidade';
 import { MudarSenha } from '../../../components/mudar-senha';
 import { DashShell } from '../../../components/dash-shell';
 import { Field, Switch } from '../../../components/form';
@@ -98,6 +99,7 @@ export default function Configuracoes() {
                 </Seccao>
               </>}
             </form>
+            <Mensalidade />
             <Seccao id="s-senha" title="A sua senha" text="A conta de proprietário vê tudo. Se ainda usa a senha inicial, mude-a já."><div className="grande"><MudarSenha /></div></Seccao>
           </div>
         </div>

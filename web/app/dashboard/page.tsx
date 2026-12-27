@@ -9,6 +9,7 @@ import { dataCurta, dataLonga, estadoHorario, maiuscula, mt } from '../../lib/fo
 import { Cadeiras } from '../../components/cadeiras';
 import { DashShell, STOCK_BAIXO } from '../../components/dash-shell';
 import { DayBoard, useAgendaEquipa } from '../../components/day-board';
+import { AvisoMensalidade } from '../../components/mensalidade';
 import { Guilhoche } from '../../components/guilhoche';
 import { Barras, Colunas, COR } from '../../components/charts';
 import { Avatar, DataState, Empty, LoadError, More, Page, Panel } from '../../components/ui';
@@ -70,6 +71,7 @@ export default function Dashboard() {
           </div>
           {st.error && !s ? <button type="button" onClick={st.reload} className="btn-ghost btn-sm">Voltar a carregar os totais</button> : <dl className="flex gap-9 sm:gap-12">{totais.map(([t, v]) => <div key={t} className="flex flex-col-reverse"><dt className="mt-1.5 text-[13px] text-muted">{t}</dt><dd className="fig text-[2.1rem] font-semibold leading-none tracking-tight">{s ? v : '—'}</dd></div>)}</dl>}
         </header>
+        <AvisoMensalidade />
 
         <div className="mt-10 grid gap-10 xl:grid-cols-[minmax(340px,.82fr)_1.9fr] xl:gap-12">
           <section aria-label="Receita do mês" className="group relative isolate flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[28px] bg-gold p-7 text-ink sm:p-9">

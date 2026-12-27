@@ -16,13 +16,14 @@ import { CommissionsModule } from './commissions/commissions.module';
 import { StatsModule } from './stats/stats.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { SettingsModule } from './settings/settings.module';
+import { MensalidadeModule } from './mensalidade/mensalidade.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule, AuthModule, UsersModule, ServicesModule, BookingsModule, BarbersModule,
     ProductsModule, PromotionsModule, ExpensesModule, GalleryModule,
-    PaymentsModule, ReviewsModule, CommissionsModule, StatsModule, UploadsModule, SettingsModule,
+    PaymentsModule, ReviewsModule, CommissionsModule, StatsModule, UploadsModule, SettingsModule, MensalidadeModule,
   ],
 })
 export class AppModule {}
