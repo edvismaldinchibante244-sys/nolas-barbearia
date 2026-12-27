@@ -1,30 +1,13 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
-import { createHash, timingSafeEqual } from 'crypto';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Limite } from '../seguranca/limites';
 import { hojeMaputo, situacao } from './contas';
 
 export const MEIOS = ['M-Pesa', 'e-Mola', 'Banco', 'Dinheiro'];
 const MES = /^20\d\d-(0[1-9]|1[0-2])$/;
-const resumo = (s: string) => createHash('sha256').update(s).digest();
 
 @Injectable()
 export class MensalidadeService {
   constructor(private prisma: PrismaService) {}
-  private tentativas = new Limite(8, 15); private todas = new Limite(60, 15);
-
-  /**
-   * O dono da barbearia não pode marcar como pago: isto pede o código do prestador, que só existe nas
-   * definições do servidor (MENSALIDADE_CODIGO). Responde 403 e não 401, para o site não fechar a sessão de ninguém.
-   */
-  exigirCodigo(dado: unknown, ip: string) {
-    const certo = (process.env.MENSALIDADE_CODIGO || '').trim();
-    if (certo.length < 10) throw new ForbiddenException('A gestão da mensalidade ainda não está ligada: falta definir MENSALIDADE_CODIGO no servidor, com pelo menos 10 caracteres.');
-    this.tentativas.verificar(ip); this.todas.verificar('todos');
-    // o site manda-o codificado, para aceitar acentos num cabeçalho
-    let v = ''; try { v = decodeURIComponent(String(dado ?? '')).trim(); } catch { /* fica vazio e é recusado */ }
-    if ( !timingSafeEqual(resumo(v), resumo(certo))) { this.tentativas.somar(ip); this.todas.somar('todos'); throw new ForbiddenException('O código não está certo'); }
-  }
 
   /** O que o dono vê. Sem mensalidade definida, não aparece nada. */
   async ver() {

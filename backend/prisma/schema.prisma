@@ -229,3 +229,23 @@ model MensalidadePaga {
   meio    String   @db.VarChar(20)
   pagoEm  DateTime @default(now())
 }
+
+/// A segunda chave do prestador (app de códigos no telemóvel), cifrada com o código dele.
+model PrestadorChave {
+  id          String  @id @default("main")
+  cifra       String  @db.VarChar(255)
+  confirmada  Boolean @default(false)
+  /// o último código usado: cada um só serve uma vez
+  ultimoPasso Int     @default(0)
+}
+
+/// Quem tentou entrar na página do prestador e o que lá se fez.
+model PrestadorRegisto {
+  id     String   @id @default(cuid())
+  quando DateTime @default(now())
+  rede   String   @db.VarChar(64)
+  certo  Boolean
+  oque   String   @db.VarChar(120)
+
+  @@index([quando])
+}
