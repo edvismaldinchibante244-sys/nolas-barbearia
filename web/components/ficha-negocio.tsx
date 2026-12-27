@@ -15,6 +15,8 @@ export function FichaNegocio({ cfg, horario, redes }: { cfg: any; horario: Horar
     openingHoursSpecification: horario ? Object.entries(horario).filter(([d, h]) => DIA[d] && h.open).map(([d, h]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: DIA[d], opens: h.from, closes: h.to })) : undefined,
     sameAs: redes.length ? redes : undefined,
   };
+  // o nome que deve aparecer por cima do resultado, em vez de «Vercel»
+  const site = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#site`, name: 'BSN Nolas', alternateName: [cfg.name, 'bsn-nolas'], url: `${SITE_URL}/` };
   // o «<» vai escapado para um texto das configurações nunca poder fechar a etiqueta
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ficha).replace(/</g, '\\u003c') }} />;
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([site, ficha]).replace(/</g, '\\u003c') }} />;
 }
